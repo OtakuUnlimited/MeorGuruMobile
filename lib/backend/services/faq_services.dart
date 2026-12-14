@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import 'api_client.dart';
+import 'auth_service.dart';
 
 class FaqService {
   final ApiClient _client = ApiClient();
@@ -40,6 +41,33 @@ class FaqService {
         )
         .toList();
   }
+
+
+Future<Map<String, dynamic>> submitMessage({
+  required String fullName,
+  required String email,
+  required String countryCode,
+  required String phone,
+  required String message,
+}) async {
+  final token = await AuthService.getToken();
+
+  final response = await _client.post(
+    'submit-message',
+    {
+      'full_name': fullName,
+      'email': email,
+      'country_code': countryCode,
+      'phone': phone,
+      'message': message,
+    },
+    requireAuth: token != null,
+  );
+
+  return Map<String, dynamic>.from(
+    response as Map,
+  );
+}
 
   // Get all FAQs
   Future<List<Map<String, dynamic>>>

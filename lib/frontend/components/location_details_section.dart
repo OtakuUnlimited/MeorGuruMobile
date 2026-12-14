@@ -60,8 +60,23 @@ class _LocationDetailsSectionState extends State<LocationDetailsSection> {
       print(countries.first);
 
       if (countries.isNotEmpty) {
+        final requestedCountry =
+            widget.initialCountry ?? 'Australia';
+
+        final selectedCountryData =
+            countries.firstWhere(
+          (country) =>
+              country['name']
+                  ?.toString()
+                  .toLowerCase() ==
+              requestedCountry.toLowerCase(),
+          orElse: () => countries.first,
+        );
+
         selectedCountry =
-    widget.initialCountry ?? countries.first['name'];
+            selectedCountryData['name']
+                ?.toString() ??
+            'Australia';
 
         final country = countries.firstWhere(
           (e) => e['name'] == selectedCountry,
@@ -105,7 +120,7 @@ class _LocationDetailsSectionState extends State<LocationDetailsSection> {
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.02),
+            color: Colors.black.withValues(alpha: 0.02),
             blurRadius: 6,
             offset: const Offset(0, 2),
           )
@@ -166,6 +181,10 @@ class _LocationDetailsSectionState extends State<LocationDetailsSection> {
             widget.postCodeController,
             fallbackHint: 'Enter post code',
             isHighlight: true,
+            keyboardType: TextInputType.number,
+            inputFormatters: [
+              FilteringTextInputFormatter.digitsOnly,
+            ],
           ),
 
           _buildInlineInputRow(
@@ -335,6 +354,10 @@ class _LocationDetailsSectionState extends State<LocationDetailsSection> {
     TextEditingController controller, {
     required String fallbackHint,
     bool isHighlight = false,
+    TextInputType keyboardType =
+      TextInputType.text,
+  List<TextInputFormatter>?
+      inputFormatters,
   }) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4.0),
@@ -355,6 +378,8 @@ class _LocationDetailsSectionState extends State<LocationDetailsSection> {
                 child: TextFormField(
                   enabled: widget.enabled,
                   controller: controller,
+                  keyboardType: keyboardType,
+                  inputFormatters: inputFormatters,
                   textAlign: TextAlign.end,
                   style: TextStyle(
                     fontSize: 14,

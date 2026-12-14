@@ -1,27 +1,24 @@
 import 'package:flutter/material.dart';
 import '../../../backend/services/api_client.dart';
-import 'package:flutter_stripe/flutter_stripe.dart' as stripe;
+import 'package:flutter_stripe/flutter_stripe.dart'
+    as stripe;
 import '../../../backend/services/bookings.dart';
 import 'package:intl_phone_field/intl_phone_field.dart';
 import '../searchable_country_dropdown.dart';
 import '../searchable_state_dropdown.dart';
 import '../gotra_dropdown.dart';
 import '../models/personal_details.dart';
-import 'package:url_launcher/url_launcher.dart';
-import '../../../backend/services/auth_service.dart';
-import '../../../backend/utils/auth_guard.dart';
-import '../utils/login_required_warning.dart';
-
+import 'package:flutter/services.dart';
 class AstrologyForm extends StatefulWidget {
   final VoidCallback onPaymentSubmit;
   final Map<String, dynamic> astrologyData;
   final int? userId;
   const AstrologyForm({
-  Key? key,
+  super.key,
   required this.onPaymentSubmit,
   required this.astrologyData,
   this.userId,
-}) : super(key: key); 
+}); 
 
   
 
@@ -34,8 +31,6 @@ class _AstrologyFormState extends State<AstrologyForm> {
 
  final ApiClient _client = ApiClient();
 
- bool? _isLoggedIn;
-bool _openingLogin = false;
 
 bool _isSubmitting = false;
 bool _agreedToTerms = false;
@@ -43,8 +38,13 @@ bool _agreedToTerms = false;
 String _orderForCount = '1';
 
 String? _selectedGotra;
-String? _selectedCountry;
-String? _selectedState;
+String? _selectedCountry = 'Australia';
+String? deliveryCountry = 'Australia';
+String? deliveryState;
+
+// This must contain the telephone dial code,
+// not the selected delivery country.
+String _customerCountryCode = '+61';
 
 String? selectedHour;
 String? selectedMinute;
@@ -53,8 +53,6 @@ List<PersonDetails> people = [
   PersonDetails(),
 ];
 
-String? deliveryCountry;
-String? deliveryState;
 String? selectedGotra;
 
 // ================= Personal Details =================
@@ -104,129 +102,293 @@ final TextEditingController customerEmailController =
 final TextEditingController customerPhoneController =
     TextEditingController();
 
-  Future<void> _openLogin() async {
-  if (_openingLogin) return;
+  
 
-  setState(() {
-    _openingLogin = true;
-  });
+Future<void> _configureStripe(
+  String publishableKey,
+) async {
+  if (publishableKey.isEmpty) {
+    return;
+  }
 
-  try {
-    await requireLogin(
-      context,
-      message:
-          'Please log in to book this Puja.',
-    );
+  if (stripe.Stripe.publishableKey !=
+      publishableKey) {
+    stripe.Stripe.publishableKey =
+        publishableKey;
 
-    final loggedIn =
-        await AuthService.isLoggedIn();
+    stripe.Stripe.urlScheme =
+        'meroguru';
 
-    if (!mounted) return;
-
-    setState(() {
-      _isLoggedIn = loggedIn;
-    });
-  } finally {
-    if (mounted) {
-      setState(() {
-        _openingLogin = false;
-      });
-    }
+    await stripe.Stripe.instance
+        .applySettings();
   }
 }
 
+void _showPaymentMessage(
+  String message, {
+  bool isError = false,
+}) {
+  if (!mounted) return;
+
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: Text(
+          message,
+          style: const TextStyle(
+            color: Colors.white,
+          ),
+        ),
+        backgroundColor:
+            isError ? Colors.red : Colors.green,
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+}
+
   Future<void> submitBooking() async {
+  if (_isSubmitting) return;
+
+
+  if (!_agreedToTerms) {
+    _showPaymentMessage(
+      'Please accept the terms and conditions.',
+      isError: true,
+    );
+    return;
+  }
+
+  if (deliveryCountry == null ||
+      deliveryCountry!.trim().isEmpty) {
+    _showPaymentMessage(
+      'Please select a delivery country.',
+      isError: true,
+    );
+    return;
+  }
+
+  setState(() {
+    _isSubmitting = true;
+  });
 
   try {
-    setState(() {
-      _isSubmitting = true;
-    });
-   
-    for (int i = 0; i < people.length; i++) {
-      final person = people[i];
-    
-    }
+    final astrologyId = int.tryParse(
+      widget.astrologyData['id']
+              ?.toString() ??
+          '',
+    );
 
-    final response = await createAstrologyBooking(
-  // Null when booking as a guest
-  userId: widget.userId,
-
-  astrologyId: int.parse(
-    widget.astrologyData['id'].toString(),
-  ),
-
-  orderFor: _orderForCount,
-
-  individuals: people.map((person) {
-    return {
-      'full_name': person.fullNameController.text.trim(),
-      'gender': person.gender,
-      'dob': person.dobController.text.trim(),
-      'birth_hour': person.birthHour,
-      'birth_minute': person.birthMinute,
-      'birth_country': person.birthCountry,
-      'birth_place': person.birthPlaceController.text.trim(),
-      'birth_name': person.birthNameController.text.trim(),
-    };
-  }).toList(),
-
-  customerName: customerNameController.text.trim(),
-  customerEmail: customerEmailController.text.trim(),
-  customerPhone: customerPhoneController.text.trim(),
-  customerCountryCode: _selectedCountry,
-
-  deliveryCountry: deliveryCountry ?? '',
-  deliveryState: deliveryState,
-  deliverySuburb: suburbController.text.trim(),
-  deliveryAddress: deliveryAddressController.text.trim(),
-  postCode: postCodeController.text.trim(),
-
-  fatherGotra: selectedGotra ?? '',
-  fatherBirthName: fatherBirthNameController.text.trim(),
-  motherBirthName: motherBirthNameController.text.trim(),
-
-  note: notesController.text.trim(),
-  amount: widget.astrologyData['price']?.toString(),
-  payBy: 'stripe',
-  terms: _agreedToTerms,
-);
-
-    print("------ REQUEST BODY ------");
-
-    print("Calling API...");
-
-   
-
-    print("API SUCCESS");
-    print(response);
-
-    final stripeUrl = response['stripe_url'];
-
-    print("Stripe URL: $stripeUrl");
-
-    if (stripeUrl != null) {
-      print("Launching Stripe...");
-      await launchUrl(
-        Uri.parse(stripeUrl),
-        mode: LaunchMode.inAppBrowserView,
+    if (astrologyId == null) {
+      throw Exception(
+        'Invalid astrology service ID.',
       );
-    } else {
-      print("No stripe_url returned.");
     }
-  } catch (e, stackTrace) {
-    print("========== ERROR ==========");
-    print(e);
-    print(stackTrace);
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(e.toString())),
+    final individuals =
+        people.map<Map<String, dynamic>>(
+      (person) {
+        return {
+          'full_name':
+              person.fullNameController.text
+                  .trim(),
+          'gender': person.gender,
+          'dob':
+              person.dobController.text.trim(),
+          'birth_hour': person.birthHour,
+          'birth_minute':
+              person.birthMinute,
+          'birth_country':
+              person.birthCountry,
+          'birth_place':
+              person.birthPlaceController
+                  .text
+                  .trim(),
+          'birth_name':
+              person.birthNameController
+                  .text
+                  .trim(),
+        };
+      },
+    ).toList();
+
+    if (people.isEmpty) {
+  _showPaymentMessage(
+    'Please add at least one individual.',
+    isError: true,
+  );
+  return;
+}
+
+final primaryPerson = people.first;
+
+    final response =
+        await createAstrologyBooking(
+      astrologyId: astrologyId,
+      orderFor: _orderForCount,
+      individuals: individuals,
+       fullName: primaryPerson
+      .fullNameController.text
+      .trim(),
+
+      placeOfBirth: primaryPerson
+          .birthPlaceController.text
+          .trim(),
+
+      dob: primaryPerson
+          .dobController.text
+          .trim(),
+
+      gender:
+          primaryPerson.gender ?? '',
+
+      birthName: primaryPerson
+          .birthNameController.text
+          .trim(),
+      customerName:
+          customerNameController.text.trim(),
+      customerEmail:
+          customerEmailController.text.trim(),
+      customerPhone:
+          customerPhoneController.text.trim(),
+      customerCountryCode:
+    _customerCountryCode,
+      deliveryCountry:
+          deliveryCountry!,
+      deliveryState: deliveryState,
+      deliverySuburb:
+          suburbController.text.trim(),
+      deliveryAddress:
+          deliveryAddressController.text
+              .trim(),
+      postCode:
+          postCodeController.text.trim(),
+      fatherGotra:
+          selectedGotra ?? '',
+      fatherBirthName:
+          fatherBirthNameController.text
+              .trim(),
+      motherBirthName:
+          motherBirthNameController.text
+              .trim(),
+      note: notesController.text.trim(),
+      amount:
+          widget.astrologyData['price']
+                  ?.toString() ??
+              '0',
+      payBy: 'stripe',
+      terms: _agreedToTerms,
+    );
+
+    final bool success =
+        response['success'] == true ||
+        response['status'] == 200 ||
+        response['status']?.toString() ==
+            '200';
+
+    if (!success) {
+      throw Exception(
+        response['message']?.toString() ??
+            'Unable to create astrology booking.',
+      );
+    }
+
+    final bookingId = int.tryParse(
+      response['booking_id']
+              ?.toString() ??
+          '',
+    );
+
+    final clientSecret =
+        response['client_secret']
+                ?.toString() ??
+            '';
+
+    final publishableKey =
+        response['publishable_key']
+                ?.toString() ??
+            '';
+
+    if (bookingId == null) {
+      throw Exception(
+        'The server did not return a booking ID.',
+      );
+    }
+
+    if (clientSecret.isEmpty) {
+      throw Exception(
+        'The server did not return a Stripe client secret.',
+      );
+    }
+
+    await _configureStripe(
+      publishableKey,
+    );
+
+    await stripe.Stripe.instance
+        .initPaymentSheet(
+      paymentSheetParameters:
+          stripe.SetupPaymentSheetParameters(
+        paymentIntentClientSecret:
+            clientSecret,
+        merchantDisplayName: 'Mero Guru',
+        style: ThemeMode.system,
+      ),
+    );
+
+    await stripe.Stripe.instance
+        .presentPaymentSheet();
+
+    if (!mounted) return;
+
+    _showPaymentMessage(
+      'Astrology payment submitted successfully.',
+    );
+
+    widget.onPaymentSubmit();
+
+      Navigator.pop(context);
+  } on stripe.StripeException catch (error) {
+    if (!mounted) return;
+
+    final message =
+        error.error.code ==
+                stripe.FailureCode.Canceled
+            ? 'Payment was cancelled.'
+            : error.error.localizedMessage ??
+                'Stripe payment failed.';
+
+    _showPaymentMessage(
+      message,
+      isError: true,
+    );
+  } catch (error, stackTrace) {
+    debugPrint(
+      'ASTROLOGY PAYMENT ERROR: $error',
+    );
+
+    debugPrintStack(
+      stackTrace: stackTrace,
+    );
+
+    if (!mounted) return;
+
+    _showPaymentMessage(
+      error
+          .toString()
+          .replaceFirst('Exception: ', '')
+          .replaceFirst(
+            'HttpException: ',
+            '',
+          ),
+      isError: true,
     );
   } finally {
-    print("========== END ==========");
-
-    setState(() {
-      _isSubmitting = false;
-    });
+    if (mounted) {
+      setState(() {
+        _isSubmitting = false;
+      });
+    }
   }
 }
 
@@ -254,19 +416,9 @@ void dispose() {
 @override
 void initState() {
   super.initState();
-  _checkLogin();
 }
 
-Future<void> _checkLogin() async {
-  final loggedIn =
-      await AuthService.isLoggedIn();
 
-  if (!mounted) return;
-
-  setState(() {
-    _isLoggedIn = loggedIn;
-  });
-}
     
 
   @override
@@ -282,21 +434,6 @@ Future<void> _checkLogin() async {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (_isLoggedIn == null)
-      const Padding(
-        padding: EdgeInsets.only(
-          bottom: 16,
-        ),
-        child: LinearProgressIndicator(),
-      ),
-
-    if (_isLoggedIn == false)
-      LoginRequiredWarning(
-        message:
-            'You need to be logged in to book this Puja and make a payment.',
-        loginLoading: _openingLogin,
-        onLoginPressed: _openLogin,
-      ),
 
           // ================= ORDER DETAILS =================
           _buildSectionHeader('Order Details:'),
@@ -334,9 +471,9 @@ Future<void> _checkLogin() async {
             },
           ),
           _buildFieldLabel('Father\'s Birth Name:'),
-          _buildTextField( controller: fatherBirthNameController,),
+          _buildTextField( controller: fatherBirthNameController,hintText: 'Father\'s Birth Name',),
           _buildFieldLabel('Mother\'s Birth Name:'),
-          _buildTextField( controller: motherBirthNameController,),
+          _buildTextField( controller: motherBirthNameController,hintText: 'Mother\'s Birth Name',),
           _buildFieldLabel('Additional Notes:', isRequired: false),
           _buildTextField(maxLines: 3, hintText: 'Please include additional information, your wish to add'),
           const SizedBox(height: 20),
@@ -349,7 +486,7 @@ Future<void> _checkLogin() async {
             children: [
                SearchableCountryDropdown(
               label: "",
-              initialCountry: _selectedCountry,
+              initialCountry: deliveryCountry,
               onChanged: (country) {
                 setState(() {
                   _selectedCountry = country;
@@ -369,26 +506,35 @@ Future<void> _checkLogin() async {
                   if (deliveryCountry == "Australia")
                   
                       SearchableStateDropdown(
-                          country: "Australia",
-                          initialState: deliveryState,
-                          onChanged: (state) {
-
-                              setState(() {
-                                  deliveryState = state;
-                              });
-
-                          },
+                        country: 'Australia',
+                        label: '',
+                        initialState: deliveryState,
+                        onChanged: (state) {
+                          setState(() {
+                            deliveryState = state;
+                          });
+                        },
                       ),
 
               ],
 
           ),
           _buildFieldLabel('Suburb:'),
-          _buildTextField( controller: suburbController,),
+          _buildTextField( controller: suburbController, hintText: 'Suburb',),
           _buildFieldLabel('Post Code:'),
-          _buildTextField( controller: postCodeController,),
+
+          _buildTextField(
+            controller: postCodeController,
+            hintText: 'Post code',
+            keyboardType: TextInputType.number,
+            maxLength: 5,
+            inputFormatters: [
+              FilteringTextInputFormatter.digitsOnly,
+              LengthLimitingTextInputFormatter(5),
+            ],
+          ),
           _buildFieldLabel('Delivery Address:'),
-          _buildTextField( controller: deliveryAddressController,),
+          _buildTextField( controller: deliveryAddressController,hintText: 'Delivery Address',),
           const SizedBox(height: 20),
 
           // ================= YOUR DETAILS =================
@@ -405,24 +551,50 @@ Future<void> _checkLogin() async {
           ),
           _buildFieldLabel('Phone Number:'),
 
-          IntlPhoneField(
-            initialCountryCode: 'AU',
-            decoration: InputDecoration(
-              hintText: 'Phone Number',
-              filled: true,
-              fillColor: const Color(0xFFF8F9FA),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(8),
-                borderSide: BorderSide.none,
+         IntlPhoneField(
+              initialCountryCode: 'AU',
+              keyboardType: TextInputType.phone,
+              decoration: InputDecoration(
+                hintText: 'Phone Number',
+                filled: true,
+                fillColor: const Color(0xFFF8F9FA),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(8),
+                  borderSide: BorderSide.none,
+                ),
               ),
-            ),
-            onChanged: (phone) {
-              customerPhoneController.text = phone.number;
+              onCountryChanged: (country) {
+                setState(() {
+                  _customerCountryCode =
+                      '+${country.dialCode}';
+                });
 
-              // Save country code if needed
-              print(phone.countryCode);
-            },
-          ),
+                debugPrint(
+                  'PHONE COUNTRY CODE: $_customerCountryCode',
+                );
+              },
+              onChanged: (phone) {
+                // Store only the local number here because
+                // country code is sent separately.
+                customerPhoneController.text =
+                    phone.number;
+
+                _customerCountryCode =
+                    phone.countryCode;
+
+                debugPrint(
+                  'PHONE NUMBER: ${phone.number}',
+                );
+
+                debugPrint(
+                  'PHONE COUNTRY CODE: ${phone.countryCode}',
+                );
+
+                debugPrint(
+                  'COMPLETE PHONE: ${phone.completeNumber}',
+                );
+              },
+            ),
           const SizedBox(height: 16),
 
           // Terms & Agreement Row Block
@@ -548,31 +720,44 @@ Future<void> _checkLogin() async {
   String? hintText,
   Widget? suffixIcon,
   int maxLines = 1,
+  int? maxLength,
+  TextInputType? keyboardType,
+  List<TextInputFormatter>?
+      inputFormatters,
 }) {
   return Container(
-    margin: const EdgeInsets.only(bottom: 4),
+    margin: const EdgeInsets.only(
+      bottom: 4,
+    ),
     child: TextField(
       controller: controller,
       maxLines: maxLines,
+      maxLength: maxLength,
+      keyboardType: keyboardType,
+      inputFormatters: inputFormatters,
       style: const TextStyle(
         fontSize: 14,
         color: Colors.black87,
       ),
       decoration: InputDecoration(
         hintText: hintText,
+        counterText: '',
         hintStyle: TextStyle(
           color: Colors.grey.shade400,
           fontSize: 13,
         ),
-        fillColor: const Color(0xFFF8F9FA),
+        fillColor:
+            const Color(0xFFF8F9FA),
         filled: true,
         suffixIcon: suffixIcon,
-        contentPadding: const EdgeInsets.symmetric(
+        contentPadding:
+            const EdgeInsets.symmetric(
           horizontal: 12,
           vertical: 10,
         ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(8),
+          borderRadius:
+              BorderRadius.circular(8),
           borderSide: BorderSide.none,
         ),
       ),
@@ -582,33 +767,88 @@ Future<void> _checkLogin() async {
 
   // --- Dropdown Selector Frame Config Builder ---
   Widget _buildDropdownField({
-    required String? value,
-    String? hint,
-    required List<String> items,
-    required ValueChanged<String?> onChanged,
-  }) {
-    return Container(
-      height: 55,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF8F9FA),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: DropdownButtonHideUnderline(
-        child: DropdownButton<String>(
-          value: value,
-          hint: hint != null ? Text(hint, style: TextStyle(color: Colors.grey.shade500, fontSize: 13)) : null,
-          isExpanded: true,
-          icon: const Icon(Icons.keyboard_arrow_down, color: Colors.black87),
-          style: const TextStyle(color: Colors.black87, fontSize: 14),
-          items: items.map((String item) {
-            return DropdownMenuItem<String>(value: item, child: Text(item));
-          }).toList(),
-          onChanged: onChanged,
+  required String? value,
+  String? hint,
+  required List<String> items,
+  required ValueChanged<String?>
+      onChanged,
+}) {
+  return DropdownButtonFormField<String>(
+    initialValue: items.contains(value)
+        ? value
+        : null,
+    isExpanded: true,
+    icon: const Icon(
+      Icons.keyboard_arrow_down,
+      color: Colors.black54,
+    ),
+    decoration: _fieldDecoration(
+      hintText: hint,
+    ),
+    hint: hint == null
+        ? null
+        : Text(
+            hint,
+            style: TextStyle(
+              color: Colors.grey.shade400,
+              fontSize: 13,
+            ),
+          ),
+    items: items.map((item) {
+      return DropdownMenuItem<String>(
+        value: item,
+        child: Text(
+          item,
+          overflow:
+              TextOverflow.ellipsis,
+          style: const TextStyle(
+            fontSize: 14,
+            color: Colors.black87,
+          ),
         ),
+      );
+    }).toList(),
+    onChanged: onChanged,
+  );
+}
+
+  InputDecoration _fieldDecoration({
+  String? hintText,
+}) {
+  return InputDecoration(
+    hintText: hintText,
+    counterText: '',
+    hintStyle: TextStyle(
+      color: Colors.grey.shade400,
+      fontSize: 13,
+    ),
+    filled: true,
+    fillColor: const Color(0xFFF8F9FA),
+    contentPadding:
+        const EdgeInsets.symmetric(
+      horizontal: 12,
+      vertical: 14,
+    ),
+    border: OutlineInputBorder(
+      borderRadius:
+          BorderRadius.circular(8),
+      borderSide: BorderSide.none,
+    ),
+    enabledBorder: OutlineInputBorder(
+      borderRadius:
+          BorderRadius.circular(8),
+      borderSide: BorderSide.none,
+    ),
+    focusedBorder: OutlineInputBorder(
+      borderRadius:
+          BorderRadius.circular(8),
+      borderSide: const BorderSide(
+        color: Color(0xFFFA6400),
+        width: 1,
       ),
-    );
-  }
+    ),
+  );
+}
 
   Widget _buildPersonCard(int index) {
 
@@ -822,120 +1062,86 @@ Future<void> _checkLogin() async {
 
                 children: [
 
-                  _buildFieldLabel("Time of Birth:"),
+                 _buildFieldLabel(
+                    'Time of Birth:',
+                  ),
 
                   Row(
-
                     children: [
-
                       Expanded(
-
-                        child:_buildDropdownField(
-
-                          value: person.birthHour,
-
-                          hint: "00",
-
-                          items: List.generate(
-
-                            24,
-
-                            (i)=>i.toString().padLeft(2,"0"),
-
-                          ),
-
-                          onChanged: (value){
-
-                            setState(() {
-
-                              person.birthHour=value;
-
-                            });
-
-                          },
-
+                        child: Column(
+                          crossAxisAlignment:
+                              CrossAxisAlignment.start,
+                          children: [
+                            const SizedBox(height: 6),
+                            _buildDropdownField(
+                              value: person.birthHour,
+                              hint: 'Hour',
+                              items: List.generate(
+                                24,
+                                (index) => index
+                                    .toString()
+                                    .padLeft(2, '0'),
+                              ),
+                              onChanged: (value) {
+                                setState(() {
+                                  person.birthHour = value;
+                                });
+                              },
+                            ),
+                          ],
                         ),
-
                       ),
-
-                      const Padding(
-
-                        padding: EdgeInsets.symmetric(horizontal:4),
-
-                        child: Text("Hr"),
-
-                      ),
-
+                      const SizedBox(width: 12),
                       Expanded(
-
-                        child:_buildDropdownField(
-
-                          value: person.birthMinute,
-
-                          hint: "00",
-
-                          items: List.generate(
-
-                            60,
-
-                            (i)=>i.toString().padLeft(2,"0"),
-
-                          ),
-
-                          onChanged: (value){
-
-                            setState(() {
-
-                              person.birthMinute=value;
-
-                            });
-
-                          },
-
+                        child: Column(
+                          crossAxisAlignment:
+                              CrossAxisAlignment.start,
+                          children: [
+                            const SizedBox(height: 6),
+                            _buildDropdownField(
+                              value: person.birthMinute,
+                              hint: 'Min',
+                              items: List.generate(
+                                60,
+                                (index) => index
+                                    .toString()
+                                    .padLeft(2, '0'),
+                              ),
+                              onChanged: (value) {
+                                setState(() {
+                                  person.birthMinute =
+                                      value;
+                                });
+                              },
+                            ),
+                          ],
                         ),
-
                       ),
-
-                      const Padding(
-
-                        padding: EdgeInsets.symmetric(horizontal:4),
-
-                        child: Text("Min"),
-
-                      )
-
                     ],
-
-                  )
-
+                  ),
                 ],
-
               ),
-
-            )
-
+            ),
           ],
-
         ),
 
         _buildFieldLabel("Country of Birth:"),
 
         SearchableCountryDropdown(
-
-          label: "",
-
-          initialCountry: person.birthCountry,
-
-          onChanged: (country){
-
+          label: '',
+          initialCountry: deliveryCountry,
+          onChanged: (country) {
             setState(() {
+              deliveryCountry =
+                  country ?? 'Australia';
 
-              person.birthCountry=country;
-
+              if (deliveryCountry !=
+                  'Australia') {
+                deliveryState = null;
+              }
             });
-
           },
-
         ),
 
         _buildFieldLabel("Place/City of Birth:"),

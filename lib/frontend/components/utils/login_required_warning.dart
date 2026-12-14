@@ -81,7 +81,7 @@ class LoginRequiredWarning
                     Colors.black87,
                 disabledBackgroundColor:
                     warningButton
-                        .withOpacity(0.6),
+                        .withValues(alpha: 0.6),
                 disabledForegroundColor:
                     Colors.black54,
                 elevation: 0,

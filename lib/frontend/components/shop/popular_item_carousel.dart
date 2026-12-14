@@ -126,7 +126,7 @@ double? _getDiscountAmount(
 
               discountedPriceString:
                   hasDiscount
-                      ? '\$${discountedPrice!.toStringAsFixed(2)} AUD'
+                      ? '\$${discountedPrice.toStringAsFixed(2)} AUD'
                       : null,
 
               imagePathUrl: image,

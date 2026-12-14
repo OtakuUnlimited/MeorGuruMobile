@@ -9,13 +9,13 @@ class CheckoutSummaryCard extends StatelessWidget {
   final String total;
 
   const CheckoutSummaryCard({
-    Key? key,
+    super.key,
     required this.subtotal,
     required this.discount,
     required this.deliveryFee,
     required this.tax,
     required this.total,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

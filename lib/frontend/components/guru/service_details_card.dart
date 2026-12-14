@@ -4,9 +4,9 @@ class ServiceDetailsCard extends StatelessWidget {
   final Map<String, dynamic> guru;
 
   const ServiceDetailsCard({
-    Key? key,
+    super.key,
     required this.guru,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -46,7 +46,7 @@ class ServiceDetailsCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFFF1F3F5).withOpacity(.6),
+        color: const Color(0xFFF1F3F5).withValues(alpha: .6),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Column(

@@ -4,9 +4,9 @@ class LocationDetailsBlock extends StatelessWidget {
   final Map<String, dynamic> guru;
 
   const LocationDetailsBlock({
-    Key? key,
+    super.key,
     required this.guru,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

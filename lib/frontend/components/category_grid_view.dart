@@ -2,25 +2,26 @@ import 'package:flutter/material.dart';
 import '../../constants.dart';
 import '../../backend/services/content_services.dart';
 import '../../routes/app_routes.dart';
-
+import 'utils/app_image.dart'; // Adjust path to your AppImage widget
 
 class CategoryGridView extends StatefulWidget {
-  final int crossAxisCount;
-  final double childAspectRatio;
+  /// Optional override; when null, columns adjust automatically to available width
+  final int? crossAxisCount;
+  final double? childAspectRatio;
   final bool shrinkWrap;
   final bool isCompact;
   final ScrollPhysics? physics;
   final void Function(Map<String, dynamic> category)? onCategoryTap;
 
   const CategoryGridView({
-    Key? key,
-    this.crossAxisCount = 3,
-    this.childAspectRatio = 0.85,
+    super.key,
+    this.crossAxisCount,
+    this.childAspectRatio,
     this.shrinkWrap = true,
     this.isCompact = false,
     this.physics = const NeverScrollableScrollPhysics(),
     this.onCategoryTap,
-  }) : super(key: key);
+  });
 
   @override
   State<CategoryGridView> createState() => _CategoryGridViewState();
@@ -39,9 +40,7 @@ class _CategoryGridViewState extends State<CategoryGridView> {
   }
 
   Future<void> loadCategories() async {
-    // 1. Load cached categories immediately
-    categories =
-        await _contentService.getCachedCategories();
+    categories = await _contentService.getCachedCategories();
 
     if (mounted) {
       setState(() {
@@ -49,13 +48,9 @@ class _CategoryGridViewState extends State<CategoryGridView> {
       });
     }
 
-    // 2. Refresh from backend
     try {
-      final freshCategories =
-          await _contentService.refreshCategories();
-
+      final freshCategories = await _contentService.refreshCategories();
       if (!mounted) return;
-
       setState(() {
         categories = freshCategories;
       });
@@ -64,17 +59,30 @@ class _CategoryGridViewState extends State<CategoryGridView> {
     }
   }
 
+  /// Calculates optimal column count so wide screens/tablets show more items per row
+  int _resolveColumns(double availableWidth) {
+    if (widget.crossAxisCount != null) return widget.crossAxisCount!;
+
+    // Target ~105px per tile in normal mode, ~90px in compact mode
+    final double targetTileWidth = widget.isCompact ? 92.0 : 108.0;
+    final int calculated = (availableWidth / targetTileWidth).floor();
+
+    // Minimum 3 columns on phones; up to 6–8 columns on wide tablets
+    return calculated.clamp(3, 8);
+  }
+
   @override
   Widget build(BuildContext context) {
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final bool isWide = screenWidth >= 600;
+
     return Container(
       margin: widget.isCompact
           ? EdgeInsets.zero
-          : const EdgeInsets.symmetric(horizontal: 16),
-
+          : EdgeInsets.symmetric(horizontal: isWide ? 24 : 16),
       padding: widget.isCompact
           ? EdgeInsets.zero
-          : const EdgeInsets.all(18),
-
+          : EdgeInsets.all(isWide ? 20 : 16),
       decoration: widget.isCompact
           ? null
           : BoxDecoration(
@@ -82,17 +90,16 @@ class _CategoryGridViewState extends State<CategoryGridView> {
               borderRadius: BorderRadius.circular(22),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.06),
+                  color: Colors.black.withValues(alpha: 0.06),
                   blurRadius: 10,
                   offset: const Offset(0, 4),
                 ),
               ],
               border: Border.all(
-                color: AppColors.borderGray.withOpacity(0.4),
+                color: AppColors.borderGray.withValues(alpha: 0.4),
                 width: 0.8,
               ),
             ),
-
       child: isLoading
           ? const Center(
               child: Padding(
@@ -106,26 +113,46 @@ class _CategoryGridViewState extends State<CategoryGridView> {
               ? const Center(
                   child: Padding(
                     padding: EdgeInsets.all(16),
-                    child: Text(
-                      "Unable to load services at this time.",
-                    ),
+                    child: Text("Unable to load services at this time."),
                   ),
                 )
-              : GridView.builder(
-                  shrinkWrap: widget.shrinkWrap,
-                  physics: widget.physics,
-                  itemCount: categories.length > 20
-                  ? 20
-                  : categories.length,
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: widget.crossAxisCount,
-                    crossAxisSpacing: widget.isCompact ? 10 : 14,
-                    mainAxisSpacing: widget.isCompact ? 12 : 18,
-                    childAspectRatio: widget.childAspectRatio,
-                  ),
-                  itemBuilder: (context, index) {
-                    final category = categories[index] as Map<String, dynamic>;
-                    return _buildCategoryItem(context, category);
+              : LayoutBuilder(
+                  builder: (context, constraints) {
+                    final double availableWidth = constraints.maxWidth;
+                    final int columns = _resolveColumns(availableWidth);
+                    final double spacing = widget.isCompact
+                        ? 10.0
+                        : (isWide ? 16.0 : 12.0);
+
+                    // Compute exact tile width so icon & aspect ratio never stretch
+                    final double tileWidth =
+                        (availableWidth - (spacing * (columns - 1))) / columns;
+
+                    // Keep aspect ratio balanced (~0.85–0.92) across all tile widths
+                    final double aspectRatio = widget.childAspectRatio ??
+                        (widget.isCompact ? 0.88 : 0.86);
+
+                    return GridView.builder(
+                      shrinkWrap: widget.shrinkWrap,
+                      physics: widget.physics,
+                      itemCount:
+                          categories.length > 20 ? 20 : categories.length,
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: columns,
+                        crossAxisSpacing: spacing,
+                        mainAxisSpacing: spacing,
+                        childAspectRatio: aspectRatio,
+                      ),
+                      itemBuilder: (context, index) {
+                        final category =
+                            categories[index] as Map<String, dynamic>;
+                        return _buildCategoryItem(
+                          context,
+                          category,
+                          tileWidth,
+                        );
+                      },
+                    );
                   },
                 ),
     );
@@ -134,100 +161,102 @@ class _CategoryGridViewState extends State<CategoryGridView> {
   Widget _buildCategoryItem(
     BuildContext context,
     Map<String, dynamic> category,
+    double tileWidth,
   ) {
     final String imageUrl = category['image'] ?? '';
     final String title = category['title'] ?? '';
     final String slug = category['slug'] ?? '';
 
+    // Size the icon circle relative to the actual tile width (clamped so it never gets huge)
+    final double circleSize = (tileWidth * 0.54).clamp(
+      widget.isCompact ? 44.0 : 52.0,
+      widget.isCompact ? 56.0 : 68.0,
+    );
+    final double iconPadding = (circleSize * 0.18).clamp(8.0, 13.0);
+    final double fontSize = (tileWidth * 0.105).clamp(
+      widget.isCompact ? 10.0 : 11.0,
+      13.0,
+    );
+
     return GestureDetector(
       onTap: () {
-          Navigator.pushNamed(
-            context,
-            AppRoutes.services,
-            arguments: {
-              'slug': slug,
-              'title': title,
-            },
-          );
+        if (widget.onCategoryTap != null) {
+          widget.onCategoryTap!(category);
+          return;
+        }
+        Navigator.pushNamed(
+          context,
+          AppRoutes.services,
+          arguments: {
+            'slug': slug,
+            'title': title,
+          },
+        );
       },
-
       child: Container(
         padding: EdgeInsets.symmetric(
           horizontal: widget.isCompact ? 4 : 6,
           vertical: widget.isCompact ? 6 : 10,
         ),
-
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(18),
-
           border: Border.all(
-            color: AppColors.borderGray.withOpacity(0.3),
+            color: AppColors.borderGray.withValues(alpha: 0.3),
             width: 0.6,
           ),
-
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.03),
+              color: Colors.black.withValues(alpha: 0.03),
               blurRadius: 4,
               offset: const Offset(0, 2),
             ),
           ],
         ),
-
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Container(
-              padding: EdgeInsets.all(widget.isCompact ? 8 : 12),
-
-              height: widget.isCompact ? 52 : 62,
-              width: widget.isCompact ? 52 : 62,
-
+              padding: EdgeInsets.all(iconPadding),
+              height: circleSize,
+              width: circleSize,
               decoration: BoxDecoration(
                 color: AppColors.bg,
                 shape: BoxShape.circle,
-
                 border: Border.all(
-                  color: AppColors.orangeMain.withOpacity(0.4),
+                  color: AppColors.orangeMain.withValues(alpha: 0.4),
                   width: 1,
                 ),
               ),
-
               child: imageUrl.isNotEmpty
-                  ? Image.network(
-                      imageUrl,
+                  ? AppImage(
+                      imageUrl: imageUrl,
+                      width: circleSize - (iconPadding * 2),
+                      height: circleSize - (iconPadding * 2),
                       fit: BoxFit.contain,
-                      errorBuilder:
-                          (context, error, stackTrace) {
-                        return const Icon(
-                          Icons.category,
-                          color: AppColors.orangeMain,
-                          size: 22,
-                        );
-                      },
+                      fallback: Icon(
+                        Icons.category,
+                        color: AppColors.orangeMain,
+                        size: circleSize * 0.38,
+                      ),
                     )
-                  : const Icon(
+                  : Icon(
                       Icons.category,
                       color: AppColors.orangeMain,
-                      size: 22,
+                      size: circleSize * 0.38,
                     ),
             ),
-
-            SizedBox(height: widget.isCompact ? 6 : 10),
-
-            Expanded(
+            SizedBox(height: widget.isCompact ? 6 : 8),
+            Flexible(
               child: Text(
                 title,
                 textAlign: TextAlign.center,
-
                 style: TextStyle(
-                  fontSize: widget.isCompact ? 10 : 11.5,
+                  fontSize: fontSize,
                   color: Colors.black87,
                   height: 1.2,
                   fontWeight: FontWeight.w600,
                 ),
-
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),

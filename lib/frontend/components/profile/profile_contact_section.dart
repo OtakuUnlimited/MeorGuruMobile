@@ -34,7 +34,7 @@ class ContactDetailsSection extends StatelessWidget {
             children: [
               CircleAvatar(
                 backgroundColor:
-                    AppColors.orangeMain.withOpacity(0.1),
+                    AppColors.orangeMain.withValues(alpha: 0.1),
                 child: const Icon(
                   Icons.phone_outlined,
                   color: AppColors.orangeMain,

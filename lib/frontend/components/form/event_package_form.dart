@@ -1,19 +1,19 @@
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:flutter_stripe/flutter_stripe.dart'
+    as stripe;
 import '../../../backend/services/bookings.dart';
-import '../../../backend/services/auth_service.dart';
-import '../../../backend/utils/auth_guard.dart';
-import '../utils/login_required_warning.dart';
+import '../searchable_country_dropdown.dart';
 
 class EventPackageForm extends StatefulWidget {
   final Map<String, dynamic> eventPackageData;
   final VoidCallback? onPaymentSubmit;
+ 
 
   const EventPackageForm({
-    Key? key,
+    super.key,
     required this.eventPackageData,
     this.onPaymentSubmit,
-  }) : super(key: key);
+  });
 
   @override
   State<EventPackageForm> createState() =>
@@ -21,6 +21,7 @@ class EventPackageForm extends StatefulWidget {
 }
 
 class _EventPackageFormState extends State<EventPackageForm> {
+  
   // --------------------------------------------------
   // Controllers
   // --------------------------------------------------
@@ -47,10 +48,10 @@ class _EventPackageFormState extends State<EventPackageForm> {
   // Form state
   // --------------------------------------------------
 
-  bool? _isLoggedIn;
-  bool _openingLogin = false;
 
   String? _selectedCountry = 'Australia';
+
+  String? _selectedState;
 
   String? _selectedGuests = '50';
 
@@ -96,14 +97,7 @@ class _EventPackageFormState extends State<EventPackageForm> {
 }
 
 Future<void> _checkLogin() async {
-  final loggedIn =
-      await AuthService.isLoggedIn();
 
-  if (!mounted) return;
-
-  setState(() {
-    _isLoggedIn = loggedIn;
-  });
 
     _eventNameController.text =
         widget.eventPackageData['title']?.toString() ??
@@ -203,36 +197,6 @@ Future<void> _checkLogin() async {
     }
   }
 
-  Future<void> _openLogin() async {
-  if (_openingLogin) return;
-
-  setState(() {
-    _openingLogin = true;
-  });
-
-  try {
-    await requireLogin(
-      context,
-      message:
-          'Please log in to book this Puja.',
-    );
-
-    final loggedIn =
-        await AuthService.isLoggedIn();
-
-    if (!mounted) return;
-
-    setState(() {
-      _isLoggedIn = loggedIn;
-    });
-  } finally {
-    if (mounted) {
-      setState(() {
-        _openingLogin = false;
-      });
-    }
-  }
-}
 
   // --------------------------------------------------
   // Start Time
@@ -323,6 +287,24 @@ Future<void> _checkLogin() async {
       return false;
     }
 
+    if (_cityController.text
+    .trim()
+    .isEmpty) {
+  _showError(
+    'Please enter the event city.',
+  );
+
+  return false;
+}
+
+  if (_selectedGuests == null) {
+    _showError(
+      'Please select the number of guests.',
+    );
+
+    return false;
+  }
+
     final email =
         _emailController.text.trim();
 
@@ -389,269 +371,227 @@ Future<void> _checkLogin() async {
   // Submit Booking
   // --------------------------------------------------
 
-  Future<void> _submitBooking() async {
-    if (_submitting) {
+ Future<void> _submitBooking() async {
+  if (_submitting) return;
+
+  FocusScope.of(context).unfocus();
+
+  if (!_validateForm()) {
+    return;
+  }
+
+  setState(() {
+    _submitting = true;
+  });
+
+  try {
+    final rawEventId =
+        widget.eventPackageData['id'];
+
+    final eventId = int.tryParse(
+      rawEventId?.toString() ?? '',
+    );
+
+    if (eventId == null) {
+      throw Exception(
+        'Invalid event package ID.',
+      );
+    }
+
+    final eventName =
+        _eventNameController.text.trim();
+
+    final eventDate =
+        _formatDate(_selectedDate!);
+
+    final startTime =
+        _formatTime(_startTime!);
+
+    final endTime =
+        _formatTime(_endTime!);
+
+    final customerName =
+        _fullNameController.text.trim();
+      
+    final int numberOfGuests =
+    _selectedGuests == '200+'
+        ? 200
+        : int.tryParse(
+              _selectedGuests ?? '',
+            ) ??
+            0;
+
+    final customerEmail =
+        _emailController.text.trim();
+
+    final customerPhone =
+        '${_selectedCountryCode ?? ''}'
+        '${_phoneController.text.trim()}';
+
+    final eventCountry =
+        _selectedCountry!;
+
+    final response =
+    await storeEventBooking(
+      eventId: eventId,
+      eventName: eventName,
+      eventDate: eventDate,
+      eventStartTime: startTime,
+      eventEndTime: endTime,
+
+      customerName: customerName,
+      customerEmail: customerEmail,
+      customerPhone: customerPhone,
+
+      eventCountry: eventCountry,
+
+      eventCity:
+          _cityController.text.trim(),
+
+      numberOfGuests:
+          numberOfGuests,
+
+      amount: _amount,
+
+      note:
+          _notesController.text.trim(),
+    );
+
+    debugPrint(
+      'EVENT PAYMENT RESPONSE: $response',
+    );
+
+    final bool requestSucceeded =
+    response['success'] == true ||
+    response['status'] == 200 ||
+    response['status']?.toString() == '200';
+
+      if (!requestSucceeded) {
+        throw Exception(
+          response['message']?.toString() ??
+              'Event booking could not be started.',
+        );
+      }
+
+    final clientSecret =
+        response['client_secret']
+            ?.toString();
+
+    final publishableKey =
+        response['publishable_key']
+            ?.toString();
+
+    final bookingNumber =
+        response['booking_number']
+            ?.toString();
+
+    if (clientSecret == null ||
+        clientSecret.isEmpty) {
+      throw Exception(
+        'Stripe client secret is missing.',
+      );
+    }
+
+    // Use the key belonging to the same account
+    // that created this PaymentIntent.
+    if (publishableKey != null &&
+        publishableKey.isNotEmpty &&
+        stripe.Stripe.publishableKey !=
+            publishableKey) {
+      stripe.Stripe.publishableKey =
+          publishableKey;
+
+      stripe.Stripe.urlScheme =
+          'meroguru';
+
+      await stripe.Stripe.instance
+          .applySettings();
+    }
+
+    await stripe.Stripe.instance
+        .initPaymentSheet(
+      paymentSheetParameters:
+          stripe.SetupPaymentSheetParameters(
+        paymentIntentClientSecret:
+            clientSecret,
+        merchantDisplayName:
+            'Mero Guru',
+        style: ThemeMode.system,
+      ),
+    );
+
+    await stripe.Stripe.instance
+        .presentPaymentSheet();
+
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            bookingNumber == null
+                ? 'Payment completed successfully.'
+                : 'Booking $bookingNumber completed successfully.',
+            style: const TextStyle(
+              color: Colors.white,
+            ),
+          ),
+          backgroundColor: Colors.green,
+          behavior:
+              SnackBarBehavior.floating,
+        ),
+      );
+
+    widget.onPaymentSubmit?.call();
+
+    Navigator.pop(context);
+  } on stripe.StripeException catch (error) {
+    if (!mounted) return;
+
+    if (error.error.code ==
+        stripe.FailureCode.Canceled) {
+      _showError(
+        'Payment was cancelled.',
+      );
       return;
     }
 
-    if (!_validateForm()) {
-      return;
-    }
+    _showError(
+      error.error.localizedMessage ??
+          'Stripe payment failed.',
+    );
+  } catch (error, stackTrace) {
+    debugPrint(
+      'EVENT PAYMENT ERROR: $error',
+    );
 
-    setState(() {
-      _submitting = true;
-    });
+    debugPrintStack(
+      stackTrace: stackTrace,
+    );
 
-    try {
-      // ------------------------------------------------
-      // Get event ID
-      // ------------------------------------------------
+    if (!mounted) return;
 
-      final rawEventId =
-          widget.eventPackageData['id'];
-
-      debugPrint(
-        'EVENT PACKAGE DATA: ${widget.eventPackageData}',
-      );
-
-      debugPrint(
-        'RAW EVENT ID: $rawEventId',
-      );
-
-      final eventId =
-          int.tryParse(
-        rawEventId.toString(),
-      );
-
-      if (eventId == null) {
-        throw Exception(
-          'Invalid event package ID.',
+    final message = error
+        .toString()
+        .replaceFirst(
+          'Exception: ',
+          '',
+        )
+        .replaceFirst(
+          'HttpException: ',
+          '',
         );
-      }
 
-      // ------------------------------------------------
-      // Prepare booking data
-      // ------------------------------------------------
-
-      final eventName =
-          _eventNameController.text.trim();
-
-      final bookingFor =
-          _selectedGuests ?? '';
-
-      final eventDate =
-          _formatDate(_selectedDate!);
-
-      final startTime =
-          _formatTime(_startTime!);
-
-      final endTime =
-          _formatTime(_endTime!);
-
-      final customerName =
-          _fullNameController.text.trim();
-
-      final customerEmail =
-          _emailController.text.trim();
-
-      final customerPhone =
-          '${_selectedCountryCode ?? ''}'
-          '${_phoneController.text.trim()}';
-
-      final eventCountry =
-          _selectedCountry!;
-
-      final amount = _amount;
-
-      // ------------------------------------------------
-      // Debug
-      // ------------------------------------------------
-
-      debugPrint(
-        '================================',
-      );
-
-      debugPrint(
-        'EVENT BOOKING SUBMISSION',
-      );
-
-      debugPrint(
-        'event_id: $eventId',
-      );
-
-      debugPrint(
-        'event_name: $eventName',
-      );
-
-      debugPrint(
-        'puja_booking_for: $bookingFor',
-      );
-
-      debugPrint(
-        'event_date: $eventDate',
-      );
-
-      debugPrint(
-        'event_start_time: $startTime',
-      );
-
-      debugPrint(
-        'event_end_time: $endTime',
-      );
-
-      debugPrint(
-        'customer_name: $customerName',
-      );
-
-      debugPrint(
-        'customer_email: $customerEmail',
-      );
-
-      debugPrint(
-        'customer_phone: $customerPhone',
-      );
-
-      debugPrint(
-        'event_country: $eventCountry',
-      );
-
-      debugPrint(
-        'amount: $amount',
-      );
-
-      debugPrint(
-        '================================',
-      );
-
-      // ------------------------------------------------
-      // Send booking to Laravel
-      // ------------------------------------------------
-
-      final response =
-          await storeEventBooking(
-        eventId: eventId,
-        eventName: eventName,
-        pujaBookingFor: bookingFor,
-        eventDate: eventDate,
-        eventStartTime: startTime,
-        eventEndTime: endTime,
-        customerName: customerName,
-        customerEmail: customerEmail,
-        customerPhone: customerPhone,
-        eventCountry: eventCountry,
-        amount: amount,
-      );
-
-      debugPrint(
-        '================================',
-      );
-
-      debugPrint(
-        'EVENT BOOKING RESPONSE',
-      );
-
-      debugPrint(
-        response.toString(),
-      );
-
-      debugPrint(
-        '================================',
-      );
-
-      // ------------------------------------------------
-      // Check response
-      // ------------------------------------------------
-
-      if (response == null) {
-        throw Exception(
-          'Empty response from server.',
-        );
-      }
-
-      final stripeUrl =
-          response['stripe_url'];
-
-      if (stripeUrl == null ||
-          stripeUrl
-              .toString()
-              .trim()
-              .isEmpty) {
-        throw Exception(
-          'Stripe payment URL was not returned.',
-        );
-      }
-
-      // ------------------------------------------------
-      // Open Stripe
-      // ------------------------------------------------
-
-      final uri =
-          Uri.tryParse(
-        stripeUrl.toString(),
-      );
-
-      if (uri == null) {
-        throw Exception(
-          'Invalid Stripe payment URL.',
-        );
-      }
-
-      debugPrint(
-        'STRIPE URL: $stripeUrl',
-      );
-
-      final launched =
-          await launchUrl(
-        uri,
-        mode:
-            LaunchMode.externalApplication,
-      );
-
-      if (!launched) {
-        throw Exception(
-          'Could not open payment page.',
-        );
-      }
-
-      // ------------------------------------------------
-      // Callback
-      // ------------------------------------------------
-
-      widget.onPaymentSubmit?.call();
-    } catch (e, stackTrace) {
-      debugPrint(
-        '================================',
-      );
-
-      debugPrint(
-        'EVENT BOOKING ERROR',
-      );
-
-      debugPrint(
-        e.toString(),
-      );
-
-      debugPrint(
-        stackTrace.toString(),
-      );
-
-      debugPrint(
-        '================================',
-      );
-
-      if (mounted) {
-        _showError(
-          'Unable to process booking. Please try again.',
-        );
-      }
-    } finally {
-      if (mounted) {
-        setState(() {
-          _submitting = false;
-        });
-      }
+    _showError(message);
+  } finally {
+    if (mounted) {
+      setState(() {
+        _submitting = false;
+      });
     }
   }
+}
 
   // --------------------------------------------------
   // UI
@@ -674,22 +614,6 @@ Future<void> _checkLogin() async {
         crossAxisAlignment:
             CrossAxisAlignment.start,
         children: [
-
-          if (_isLoggedIn == null)
-      const Padding(
-        padding: EdgeInsets.only(
-          bottom: 16,
-        ),
-        child: LinearProgressIndicator(),
-      ),
-
-    if (_isLoggedIn == false)
-      LoginRequiredWarning(
-        message:
-            'You need to be logged in to book this Puja and make a payment.',
-        loginLoading: _openingLogin,
-        onLoginPressed: _openLogin,
-      ),
 
           // ================= EVENT DETAILS =================
 
@@ -814,29 +738,22 @@ Future<void> _checkLogin() async {
           ),
 
           _buildFieldLabel(
-            'Country:',
-          ),
+              'Country:',
+            ),
 
-          _buildDropdownField(
-            value:
-                _selectedCountry,
-            items: const [
-              'Australia',
-              'Nepal',
-              'United States',
-              'United Kingdom',
-            ],
-            onChanged: (val) {
-              setState(() {
-                _selectedCountry =
-                    val;
-              });
-            },
-          ),
+            SearchableCountryDropdown(
+              label: '',
+              initialCountry: _selectedCountry,
+              onChanged: (country) {
+                setState(() {
+                  _selectedCountry = country;
+                });
+              },
+            ),
+
 
           _buildFieldLabel(
             'City:',
-            isRequired: false,
           ),
 
           _buildTextField(

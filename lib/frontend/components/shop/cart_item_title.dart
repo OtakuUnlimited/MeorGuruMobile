@@ -14,7 +14,7 @@ class CartItemTile extends StatelessWidget {
   final VoidCallback? onDecrement;
 
   const CartItemTile({
-    Key? key,
+    super.key,
     required this.name,
     required this.originalPriceString,
     this.discountedPriceString,
@@ -24,7 +24,7 @@ class CartItemTile extends StatelessWidget {
     required this.onCheckboxChanged,
     required this.onIncrement,
     required this.onDecrement,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

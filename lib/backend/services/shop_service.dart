@@ -272,4 +272,86 @@ Future<Map<String, dynamic>> createCheckout({
     response,
   );
 }
+
+// ============================================================
+// USER ORDERS
+// ============================================================
+
+Future<Map<String, dynamic>> getUserOrders({
+  String? status,
+}) async {
+  await _ensureLoggedIn();
+
+  final parameters = <String, String>{};
+
+  if (status != null &&
+      status.trim().isNotEmpty &&
+      status.toLowerCase() != 'all') {
+    parameters['status'] = status.trim();
+  }
+
+  final endpoint = Uri(
+    path: 'user/orders',
+    queryParameters:
+        parameters.isEmpty ? null : parameters,
+  ).toString();
+
+  final response = await _client.get(
+    endpoint,
+    requireAuth: true,
+  );
+
+  debugPrint(
+    'USER ORDERS RESPONSE: $response',
+  );
+
+  if (response is! Map) {
+    throw Exception(
+      'Invalid orders response.',
+    );
+  }
+
+  return Map<String, dynamic>.from(
+    response,
+  );
+}
+
+// ============================================================
+// SINGLE USER ORDER
+// ============================================================
+
+Future<Map<String, dynamic>> getUserOrder(
+  int orderId,
+) async {
+  await _ensureLoggedIn();
+
+  final response = await _client.get(
+    'user/orders/$orderId',
+    requireAuth: true,
+  );
+
+  debugPrint(
+    'USER ORDER DETAILS RESPONSE: $response',
+  );
+
+  if (response is! Map) {
+    throw Exception(
+      'Invalid order details response.',
+    );
+  }
+
+  return Map<String, dynamic>.from(
+    response,
+  );
+}
+
+// ============================================================
+// ORDER RECEIPT ENDPOINT
+// ============================================================
+
+String getOrderReceiptEndpoint(
+  int orderId,
+) {
+  return 'user/orders/$orderId/receipt';
+}
 }

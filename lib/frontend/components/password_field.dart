@@ -8,12 +8,12 @@ class PasswordField extends StatefulWidget {
   final bool showValidation;
 
   const PasswordField({
-    Key? key,
+    super.key,
     required this.controller,
     required this.label,
     required this.hint,
     this.showValidation = false,
-  }) : super(key: key);
+  });
 
   @override
   State<PasswordField> createState() => _PasswordFieldState();

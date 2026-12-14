@@ -228,6 +228,7 @@ Future<dynamic> resetPassword({
   required String otp,
   required String newPassword,
 }) async {
+
   final response = await _client.post(
     'user/reset-password',
     {
@@ -236,20 +237,7 @@ Future<dynamic> resetPassword({
       'password': newPassword,
     },
   );
-
-  debugPrint(
-    '========== RESET PASSWORD RESPONSE ==========',
-  );
-
-  debugPrint(
-    'Response type: ${response.runtimeType}',
-  );
-
-  debugPrint(
-    'Full response: $response',
-  );
-
   return response;
-
 }
+
 }

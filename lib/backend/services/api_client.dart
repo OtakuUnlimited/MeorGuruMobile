@@ -2,13 +2,11 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'package:flutter/foundation.dart';
-import 'cache_service.dart';
-import 'cache_keys.dart';
 
 class ApiClient {
   // Base API URL https://teal-moose-685827.hostingersite.com/public/api     http://10.0.2.2:8000/api  
   static const String baseUrl =
-      "http://10.0.2.2:8000/api";
+      "https://teal-moose-685827.hostingersite.com/public/api";
 
   // Token storage
   static String? _token;

@@ -1,23 +1,69 @@
 // lib/components/home/about_section.dart
 
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
+
 import '../../../constants.dart';
 
 class AboutSection extends StatelessWidget {
-  const AboutSection({super.key});
+  const AboutSection({
+    super.key,
+  });
+
+  static final Uri _aboutUsUrl = Uri.parse(
+    'https://meroguru.com/about-us',
+  );
+
+  Future<void> _openAboutUs(
+    BuildContext context,
+  ) async {
+    try {
+      final opened = await launchUrl(
+        _aboutUsUrl,
+        mode: LaunchMode.externalApplication,
+      );
+
+      if (!opened && context.mounted) {
+        _showError(context);
+      }
+    } catch (error) {
+      debugPrint(
+        'OPEN ABOUT US ERROR: $error',
+      );
+
+      if (context.mounted) {
+        _showError(context);
+      }
+    }
+  }
+
+  void _showError(BuildContext context) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Unable to open the About Us page.',
+            style: TextStyle(
+              color: Colors.white,
+            ),
+          ),
+          backgroundColor: Colors.red,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+  }
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding:
-          const EdgeInsets.symmetric(
+      padding: const EdgeInsets.symmetric(
         horizontal: 20,
       ),
       child: Column(
         children: [
-
           const Text(
-            "About MeroGuru",
+            'About MeroGuru',
             style: TextStyle(
               color: AppColors.orangeMain,
               fontSize: 26,
@@ -28,7 +74,7 @@ class AboutSection extends StatelessWidget {
           const SizedBox(height: 12),
 
           const Text(
-            "Your Trusted Spiritual Companion",
+            'Your Trusted Spiritual Companion',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 28,
@@ -39,7 +85,7 @@ class AboutSection extends StatelessWidget {
           const SizedBox(height: 20),
 
           const Text(
-            "MeroGuru.com is your trusted platform for accessing verified, experienced Gurus and religious service providers—no matter where you are in the world.",
+            'MeroGuru.com is your trusted platform for accessing verified, experienced Gurus and religious service providers—no matter where you are in the world.',
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 15,
@@ -51,7 +97,9 @@ class AboutSection extends StatelessWidget {
           const SizedBox(height: 30),
 
           OutlinedButton(
-            onPressed: () {},
+            onPressed: () {
+              _openAboutUs(context);
+            },
             style: OutlinedButton.styleFrom(
               foregroundColor:
                   AppColors.orangeMain,
@@ -63,16 +111,13 @@ class AboutSection extends StatelessWidget {
                 horizontal: 26,
                 vertical: 14,
               ),
-              shape:
-                  RoundedRectangleBorder(
+              shape: RoundedRectangleBorder(
                 borderRadius:
-                    BorderRadius.circular(
-                  30,
-                ),
+                    BorderRadius.circular(30),
               ),
             ),
             child: const Text(
-              "Know More",
+              'Know More',
             ),
           ),
 

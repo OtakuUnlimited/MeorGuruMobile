@@ -8,6 +8,9 @@ class AppColors {
   static const Color brownAccent = Color(0xFF594136);
   static const Color textDark = Color(0xFF212121);
   static const Color borderGray = Color(0xFFE0E0E0);
+  static const Color white = Color(0xFFFFFFFF);
+  static const Color black = Color(0xFF000000);
+  static const Color orangeBg = Color(0xFFFBF8F4);
 }
 
 Widget buildOutlineTextField(

@@ -5,9 +5,9 @@ class ItemImageGallery extends StatefulWidget {
   final List<String> images;
 
   const ItemImageGallery({
-    Key? key,
+    super.key,
     required this.images,
-  }) : super(key: key);
+  });
 
   @override
   State<ItemImageGallery> createState() => _ItemImageGalleryState();
@@ -98,7 +98,7 @@ void _nextImage() {
               top: 110,
               child: Container(
                 decoration: BoxDecoration(
-                  color: Colors.black.withOpacity(0.15),
+                  color: Colors.black.withValues(alpha: 0.15),
                   shape: BoxShape.circle,
                 ),
                 child: IconButton(
@@ -118,7 +118,7 @@ void _nextImage() {
               top: 110,
               child: Container(
                 decoration: BoxDecoration(
-                  color: Colors.black.withOpacity(0.15),
+                  color: Colors.black.withValues(alpha: 0.15),
                   shape: BoxShape.circle,
                 ),
                 child: IconButton(

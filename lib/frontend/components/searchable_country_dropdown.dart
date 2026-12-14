@@ -89,18 +89,34 @@ class _SearchableCountryDropdownState
 
       decoratorProps: DropDownDecoratorProps(
         decoration: InputDecoration(
-          labelText: widget.label,
+          labelText: widget.label.isEmpty
+              ? null
+              : widget.label,
+          hintText: 'Select country',
+          hintStyle: TextStyle(
+            color: Colors.grey.shade400,
+            fontSize: 13,
+          ),
           filled: true,
-          fillColor: Colors.white,
+          fillColor: const Color(0xFFF8F9FA),
+          contentPadding:
+              const EdgeInsets.symmetric(
+            horizontal: 12,
+            vertical: 14,
+          ),
+          border: OutlineInputBorder(
+            borderRadius:
+                BorderRadius.circular(8),
+            borderSide: BorderSide.none,
+          ),
           enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(4),
-            borderSide: BorderSide(
-              color: Colors.grey.shade300,
-              width: 1,
-            ),
+            borderRadius:
+                BorderRadius.circular(8),
+            borderSide: BorderSide.none,
           ),
           focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(4),
+            borderRadius:
+                BorderRadius.circular(8),
             borderSide: const BorderSide(
               color: Color(0xFFFA6400),
               width: 1,

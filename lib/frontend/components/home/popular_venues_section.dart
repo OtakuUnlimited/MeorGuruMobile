@@ -78,7 +78,7 @@ class PopularVenuesSection extends StatelessWidget {
                   boxShadow: [
                     BoxShadow(
                       color: Colors.black
-                          .withOpacity(.08),
+                          .withValues(alpha: .08),
                       blurRadius: 8,
                     )
                   ],

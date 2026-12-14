@@ -4,9 +4,9 @@ class ProfessionalProfileCard extends StatelessWidget {
   final Map<String, dynamic> guru;
 
   const ProfessionalProfileCard({
-    Key? key,
+    super.key,
     required this.guru,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -30,7 +30,7 @@ class ProfessionalProfileCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: const Color(0xFFF1F3F5).withOpacity(.6),
+        color: const Color(0xFFF1F3F5).withValues(alpha: .6),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Column(

@@ -1,50 +1,52 @@
   import 'package:flutter/material.dart';
 
   import '../frontend/pages/home_screen.dart';
-  import '../frontend/pages/login_screen.dart';
-  import '../frontend/pages/register_screen.dart';
-  import '../frontend/pages/profile_screen.dart';
-  import '../frontend/pages/setting_screen.dart';
-  import '../frontend/pages/support_help_screen.dart';
+  import '../frontend/pages/auth_user/login_screen.dart';
+  import '../frontend/pages/auth_user/register_screen.dart';
+  import '../frontend/pages/auth_user/profile_screen.dart';
+  import '../frontend/pages/auth_user/setting_screen.dart';
+  import '../frontend/pages/auth_user/support_help_screen.dart';
   // import '../frontend/pages/decoration_services_screen.dart';
-  import '../frontend/pages/find_gurus_screen.dart';
-  import '../frontend/pages/services_details_screen.dart';
-  import '../frontend/pages/services_page_screen.dart';
-  import '../frontend/pages/otp_verification_screen.dart';
-  import '../frontend/pages/basic_details_screen.dart';
-  import '../frontend/pages/blogs_screen.dart';
-  import '../frontend/pages/blog_details.dart';
+  import '../frontend/pages/guru/find_gurus_screen.dart';
+  import '../frontend/pages/related_services/services_details_screen.dart';
+  import '../frontend/pages/related_services/services_page_screen.dart';
+  import '../frontend/pages/auth_user/otp_verification_screen.dart';
+  import '../frontend/pages/auth_user/basic_details_screen.dart';
+  import '../frontend/pages/blog/blogs_screen.dart';
+  import '../frontend/pages/blog/blog_details.dart';
 
-  import '../frontend/pages/patro_screen.dart';
+  import '../frontend/pages/services/patro_screen.dart';
 
-  import '../frontend/pages/event_packages_screen.dart';
-  import '../frontend/pages/event_packages_detail_screen.dart';
-  import '../frontend/pages/event_packages_order_screen.dart';
+  import '../frontend/pages/services/event_packages_screen.dart';
+  import '../frontend/pages/services/event_packages_detail_screen.dart';
+  import '../frontend/pages/services/event_packages_order_screen.dart';
 
-  import '../frontend/pages/auspicious_calender.dart';
+  import '../frontend/pages/services/online_puja_screen.dart';
+  import '../frontend/pages/services/online_puja_detail_screen.dart';
+  import '../frontend/pages/services/online_puja_order_screen.dart';
+
+  import '../frontend/pages/services/astrology_screen.dart';
+  import '../frontend/pages/services/astrology_detail_screen.dart';
+  import '../frontend/pages/services/astrology_order_screen.dart'; 
+
+  import '../frontend/pages/services/auspicious_calender.dart';
 
 
-  import '../frontend/pages/askMeroGuru_screen.dart';
+  import '../frontend/pages/services/askMeroGuru_screen.dart';
 
   // New E-Commerce Page Imports
-  import '../frontend/pages/shop_screen.dart';
-  import '../frontend/pages/item_detail_screen.dart';
-  import '../frontend/pages/cart_screen.dart';
-  import '../frontend/pages/checkout_screen.dart';
-  import '../frontend/pages/puja_materials_screen.dart';
-  import '../frontend/pages/puja_material_detail_screen.dart';
+  import '../frontend/pages/shop/shop_screen.dart';
+  import '../frontend/pages/shop/item_detail_screen.dart';
+  import '../frontend/pages/shop/cart_screen.dart';
+  import '../frontend/pages/shop/checkout_screen.dart';
+  import '../frontend/pages/puja_materials/puja_materials_screen.dart';
+  import '../frontend/pages/puja_materials/puja_material_detail_screen.dart';
 
-  import '../frontend/pages/booking_screen.dart';
+  import '../frontend/pages/auth_user/booking_screen.dart';
 
-  import '../frontend/pages/online_puja_screen.dart';
-  import '../frontend/pages/online_puja_detail_screen.dart';
-  import '../frontend/pages/online_puja_order_screen.dart';
 
-  import '../frontend/pages/astrology_screen.dart';
-  import '../frontend/pages/astrology_detail_screen.dart';
-  import '../frontend/pages/astrology_order_screen.dart'; 
 
-  import '../frontend/pages/forgot_password_screen.dart';
+  import '../frontend/pages/auth_user/forgot_password_screen.dart';
 
   class AppRoutes {
     static const home = '/';

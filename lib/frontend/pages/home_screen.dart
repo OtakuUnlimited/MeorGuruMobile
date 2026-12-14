@@ -3,8 +3,8 @@
 import 'package:flutter/material.dart';
 
 import '../../constants.dart';
-import '../components/top_nav_bar.dart';
-import '../components/bottom_nav_bar.dart';
+import '../components/nav_bar/top_nav_bar.dart';
+import '../components/nav_bar/bottom_nav_bar.dart';
 import '../../routes/app_routes.dart';
 
 import '../components/home/hero_banner.dart';
@@ -18,7 +18,7 @@ import '../components/home/top_decoration_section.dart';
 import '../components/home/popular_venues_section.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({Key? key}) : super(key: key);
+  const HomeScreen({super.key});
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -31,10 +31,11 @@ class _HomeScreenState extends State<HomeScreen> {
       backgroundColor: AppColors.bg,
       appBar: CustomTopNavBar(
         title: "Mero Guru",
+        logoAsset: 'lib/assets/images/main-logo.png',
         style: NavBarStyle.BrandedLight,
         showMenu: true,
-        showHelp: true,
-        showProfile: true,
+        // showHelp: true,
+        // showProfile: true,
         showCart: true,
       ),
       body: SingleChildScrollView(
@@ -51,34 +52,44 @@ class _HomeScreenState extends State<HomeScreen> {
             /// CATEGORIES
             SectionHeader(
               title: "Related Services",
+              onViewAll: () {
+                Navigator.pushNamed(
+                context,
+                AppRoutes.services,
+                arguments: {
+                  'slug': 'decoration',
+                  'title': 'Decoration',
+                },
+              );
+              },
             ),
 
             CategoryGridView(),
              SizedBox(height: 20),   
            /// ONLINE PUJA + VERIFIED GURUS GRADIENT SECTION
-            Container(
-              width: double.infinity,
-              decoration: const BoxDecoration(
+            // Container(
+            //   width: double.infinity,
+            //   decoration: const BoxDecoration(
                 
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                  Color(0xFFFFA663),
-                  Color(0xFFFFC9A8),
-                  Color(0xFFFBFBFB),
-                  ],
-                  stops: [
-                    0.0,
-                  0.55,
-                  1.0,
-                  ],
-                ),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const SizedBox(height: 20),
+            //     gradient: LinearGradient(
+            //       begin: Alignment.topCenter,
+            //       end: Alignment.bottomCenter,
+            //       colors: [
+            //       Color(0xFFFFA663),
+            //       Color(0xFFFFC9A8),
+            //       Color(0xFFFBFBFB),
+            //       ],
+            //       stops: [
+            //         0.0,
+            //       0.55,
+            //       1.0,
+            //       ],
+            //     ),
+            //   ),
+            //   child: Column(
+            //     crossAxisAlignment: CrossAxisAlignment.start,
+            //     children: [
+            //       const SizedBox(height: 20),
 
                   /// ONLINE PUJA
                   SectionHeader(
@@ -109,9 +120,9 @@ class _HomeScreenState extends State<HomeScreen> {
                   VerifiedGuruSection(),
 
                   const SizedBox(height: 35),
-                ],
-              ),
-            ),
+            //     ],
+            //   ),
+            // ),
 
             SizedBox(height: 20),
 

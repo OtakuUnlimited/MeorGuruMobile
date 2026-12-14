@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../backend/services/content_services.dart';
 import '../../../constants.dart';
-import '../../pages/guru_profile_screen.dart';
+import '../../pages/guru/guru_profile_screen.dart';
 
 class VerifiedGuruSection extends StatelessWidget {
   const VerifiedGuruSection({super.key});
@@ -51,7 +51,7 @@ class VerifiedGuruSection extends StatelessWidget {
             : gurus.length;
 
         return SizedBox(
-          height: 180,
+          height: 140,
           child: ListView.builder(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -70,7 +70,7 @@ class VerifiedGuruSection extends StatelessWidget {
                     width: 130,
                     margin: const EdgeInsets.only(right: 16),
                     decoration: BoxDecoration(
-                      color: AppColors.orangeMain.withOpacity(0.08),
+                      color: AppColors.orangeMain.withValues(alpha: 0.08),
                       borderRadius: BorderRadius.circular(18),
                       border: Border.all(
                         color: AppColors.orangeMain,
@@ -84,7 +84,7 @@ class VerifiedGuruSection extends StatelessWidget {
                           size: 30,
                           color: AppColors.orangeMain,
                         ),
-                        SizedBox(height: 10),
+                        SizedBox(height: 1),
                         Text(
                           "See More",
                           style: TextStyle(

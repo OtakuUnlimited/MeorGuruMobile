@@ -8,19 +8,21 @@ import '../searchable_country_dropdown.dart';
 import '../searchable_state_dropdown.dart';
 import '../gotra_dropdown.dart';
 import '../../../backend/services/api_client.dart';
-import '../../../backend/services/auth_service.dart';
-import '../../../backend/utils/auth_guard.dart';
-import '../utils/login_required_warning.dart';
+
+import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
+
 class OnlinePujaForm extends StatefulWidget {
   final Map<String, dynamic> puja;
   final VoidCallback onPaymentSubmit;
   
 
   const OnlinePujaForm({
-    Key? key,
+    super.key,
     required this.puja,
     required this.onPaymentSubmit,
-  }) : super(key: key);
+  });
 
   @override
   State<OnlinePujaForm> createState() => _OnlinePujaFormState();
@@ -29,19 +31,18 @@ class OnlinePujaForm extends StatefulWidget {
 class _OnlinePujaFormState extends State<OnlinePujaForm> {
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>(); 
 
-  bool? _isLoggedIn;
-  bool _openingLogin = false;
-
+  
   bool _agreedToTerms = false;
   bool _isSubmitting = false;
 
   String? _pujaBookingFor;
-  String? _timezone;
+ String? _timezone = 'Australia/Sydney';
   String? _caste;
   String? _gotra;
 
-  String? deliveryCountry;
+ String? deliveryCountry = 'Australia';
   String? deliveryState;
+  String _phoneCountryCode = '+61';
 
   // Ceremony details
   final TextEditingController dateController = TextEditingController();
@@ -83,6 +84,31 @@ class _OnlinePujaFormState extends State<OnlinePujaForm> {
   int? get _pujaId {
     return int.tryParse(widget.puja['id']?.toString() ?? '');
   }
+
+  static const String _termsUrl =
+    'https://meroguru.com/page/terms-and-conditions';
+
+static const String _privacyUrl =
+    'https://meroguru.com/page/privacy-policy';
+
+
+  Future<void> _openWebsite(
+  String url,
+) async {
+  final uri = Uri.parse(url);
+
+  final opened = await launchUrl(
+    uri,
+    mode: LaunchMode.externalApplication,
+  );
+
+  if (!opened && mounted) {
+    _showMessage(
+      'Unable to open the website.',
+      isError: true,
+    );
+  }
+}
 
   
   // ================= DATE PICKER =================
@@ -296,20 +322,6 @@ class _OnlinePujaFormState extends State<OnlinePujaForm> {
   Future<void> submitBooking() async {
     if (_isSubmitting) return;
 
-    final allowed = await requireLogin(
-    context,
-    message:
-        'You need to be logged in to book this Puja.',
-  );
-
-  if (!mounted) return;
-
-  await _checkLogin();
-
-  if (!allowed) {
-    return;
-  }
-
 
     if (!_validateBooking()) return;
 
@@ -319,7 +331,6 @@ class _OnlinePujaFormState extends State<OnlinePujaForm> {
 
     try {
       // Executes the callback supplied by OnlinePujaOrderScreen.
-      widget.onPaymentSubmit();
 
       final dynamic response = await createPujaBooking(
         pujaId: _pujaId!,
@@ -330,6 +341,8 @@ class _OnlinePujaFormState extends State<OnlinePujaForm> {
         firstName: firstNameController.text.trim(),
         lastName: lastNameController.text.trim(),
         email: emailController.text.trim(),
+        phone: phoneController.text.trim(),
+        countryCode: _phoneCountryCode,
         country: deliveryCountry!,
         amount: _price,
 
@@ -369,6 +382,10 @@ class _OnlinePujaFormState extends State<OnlinePujaForm> {
 
       final String clientSecret =
           response['client_secret']?.toString() ?? '';
+        final String publishableKey =
+    response['publishable_key']
+            ?.toString() ??
+        '';
 
       if (bookingId == null) {
         throw Exception(
@@ -384,6 +401,7 @@ class _OnlinePujaFormState extends State<OnlinePujaForm> {
 
       await _makePayment(
         clientSecret: clientSecret,
+        publishableKey: publishableKey,
         bookingId: bookingId,
       );
     } on stripe.StripeException catch (error) {
@@ -412,162 +430,50 @@ class _OnlinePujaFormState extends State<OnlinePujaForm> {
     }
   }
 
-  Future<void> _openLogin() async {
-  if (_openingLogin) return;
-
-  setState(() {
-    _openingLogin = true;
-  });
-
-  try {
-    await requireLogin(
-      context,
-      message:
-          'Please log in to book this Puja.',
-    );
-
-    final loggedIn =
-        await AuthService.isLoggedIn();
-
-    if (!mounted) return;
-
-    setState(() {
-      _isLoggedIn = loggedIn;
-    });
-  } finally {
-    if (mounted) {
-      setState(() {
-        _openingLogin = false;
-      });
-    }
-  }
-}
-
+  
   // ================= STRIPE PAYMENT =================
 
   Future<void> _makePayment({
-    required String clientSecret,
-    required int bookingId,
-  }) async {
-    await stripe.Stripe.instance.initPaymentSheet(
-      paymentSheetParameters:
-          stripe.SetupPaymentSheetParameters(
-        merchantDisplayName: 'Mero Guru',
-        paymentIntentClientSecret: clientSecret,
+  required String clientSecret,
+  required String publishableKey,
+  required int bookingId,
+}) async {
+  if (publishableKey.isNotEmpty &&
+      stripe.Stripe.publishableKey !=
+          publishableKey) {
+    stripe.Stripe.publishableKey =
+        publishableKey;
 
-        // Allows the Payment Sheet to use the colors of the app.
-        style: ThemeMode.system,
-      ),
-    );
+    stripe.Stripe.urlScheme = 'meroguru';
 
-    await stripe.Stripe.instance.presentPaymentSheet();
-
-    if (!mounted) return;
-
-    _showMessage('Payment submitted successfully.');
-
-    /*
-     * Do not mark the booking as paid from Flutter.
-     *
-     * Stripe sends payment_intent.succeeded to the Laravel webhook.
-     * Laravel then changes:
-     *
-     * payment_status = Paid
-     * status = Confirmed
-     *
-     * Flutter only verifies the updated status.
-     */
-    final bool paymentVerified =
-        await _waitForPaymentVerification(bookingId);
-
-    if (!mounted) return;
-
-    if (paymentVerified) {
-      _showMessage('Payment verified successfully.');
-
-      Navigator.pushReplacementNamed(
-        context,
-        '/payment-success',
-        arguments: {
-          'booking_id': bookingId,
-          'booking_type': 'puja',
-        },
-      );
-    } else {
-      _showMessage(
-        'Payment was submitted, but verification is taking longer than '
-        'expected. Please check your booking status shortly.',
-        isError: true,
-      );
-    }
+    await stripe.Stripe.instance
+        .applySettings();
   }
 
-  // ================= PAYMENT VERIFICATION =================
+  await stripe.Stripe.instance
+      .initPaymentSheet(
+    paymentSheetParameters:
+        stripe.SetupPaymentSheetParameters(
+      merchantDisplayName: 'Mero Guru',
+      paymentIntentClientSecret:
+          clientSecret,
+      style: ThemeMode.system,
+    ),
+  );
 
-  Future<bool> _waitForPaymentVerification(
-    int bookingId,
-  ) async {
-    // Attempts verification 10 times, once every 2 seconds.
-    for (int attempt = 0; attempt < 10; attempt++) {
-      await Future<void>.delayed(
-        const Duration(seconds: 2),
-      );
+  await stripe.Stripe.instance
+      .presentPaymentSheet();
 
-      if (!mounted) return false;
+  if (!mounted) return;
 
-      try {
-        /*
-         * This assumes your Laravel route is:
-         *
-         * GET mobile/payment-status/{bookingId}
-         *
-         * and returns:
-         *
-         * {
-         *   "payment_status": "Paid",
-         *   "status": "Confirmed"
-         * }
-         */
-        final dynamic response = await _client.get(
-          'mobile/payment-status/$bookingId',
-        );
+  _showMessage(
+    'Puja payment completed successfully.',
+  );
 
-        if (response is Map) {
-          final String paymentStatus =
-              response['payment_status']
-                  ?.toString()
-                  .toLowerCase() ??
-              '';
+  widget.onPaymentSubmit();
 
-          if (paymentStatus == 'paid') {
-            return true;
-          }
-
-          final String bookingStatus =
-              response['status']
-                  ?.toString()
-                  .toLowerCase() ??
-              '';
-
-          if (bookingStatus == 'cancelled' ||
-              bookingStatus == 'canceled') {
-            return false;
-          }
-        }
-      } catch (error) {
-        /*
-         * A temporary status-request failure should not immediately
-         * fail the payment. The loop will try again.
-         */
-        debugPrint(
-          'Payment verification attempt '
-          '${attempt + 1} failed: $error',
-        );
-      }
-    }
-
-    return false;
-  }
+    Navigator.pop(context);
+}
 
   // ================= HELPERS =================
 
@@ -613,19 +519,9 @@ class _OnlinePujaFormState extends State<OnlinePujaForm> {
   @override
 void initState() {
   super.initState();
-  _checkLogin();
 }
 
-Future<void> _checkLogin() async {
-  final loggedIn =
-      await AuthService.isLoggedIn();
 
-  if (!mounted) return;
-
-  setState(() {
-    _isLoggedIn = loggedIn;
-  });
-}
     @override
   Widget build(BuildContext context) {
     return Container(
@@ -639,21 +535,6 @@ Future<void> _checkLogin() async {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-              if (_isLoggedIn == null)
-                const Padding(
-                  padding: EdgeInsets.only(
-                    bottom: 16,
-                  ),
-                  child: LinearProgressIndicator(),
-                ),
-
-              if (_isLoggedIn == false)
-                LoginRequiredWarning(
-                  message:
-                      'You need to be logged in to book this Puja and make a payment.',
-                  loginLoading: _openingLogin,
-                  onLoginPressed: _openLogin,
-                ),
               // ================= CEREMONY DETAILS =================
 
             _buildSectionHeader('Ceremony Details'),
@@ -665,7 +546,7 @@ Future<void> _checkLogin() async {
               items: const [
                 'Myself',
                 'Family Member',
-                'Friend',
+                'Other',
               ],
               onChanged: (value) {
                 setState(() {
@@ -815,7 +696,7 @@ Future<void> _checkLogin() async {
             _buildFieldLabel('Phone Number:'),
 
             IntlPhoneField(
-              initialCountryCode: 'NP',
+              initialCountryCode: 'AU',
               keyboardType: TextInputType.phone,
               decoration: InputDecoration(
                 hintText: 'Phone number',
@@ -825,31 +706,36 @@ Future<void> _checkLogin() async {
                 ),
                 fillColor: Colors.white,
                 filled: true,
-                contentPadding: const EdgeInsets.symmetric(
+                contentPadding:
+                    const EdgeInsets.symmetric(
                   horizontal: 14,
                   vertical: 12,
                 ),
                 enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(4),
+                  borderRadius:
+                      BorderRadius.circular(4),
                   borderSide: BorderSide(
                     color: Colors.grey.shade300,
-                    width: 1,
                   ),
                 ),
                 focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(4),
+                  borderRadius:
+                      BorderRadius.circular(4),
                   borderSide: const BorderSide(
                     color: Color(0xFFFA6400),
-                    width: 1,
                   ),
                 ),
               ),
+              onCountryChanged: (country) {
+                _phoneCountryCode =
+                    '+${country.dialCode}';
+              },
               onChanged: (phone) {
-                /*
-                 * Stores the complete international phone number.
-                 * Example: +9779812345678
-                 */
-                phoneController.text = phone.completeNumber;
+                phoneController.text =
+                    phone.number;
+
+                _phoneCountryCode =
+                    phone.countryCode;
               },
             ),
 
@@ -880,6 +766,7 @@ Future<void> _checkLogin() async {
                   SearchableStateDropdown(
                     country: 'Australia',
                     initialState: deliveryState,
+                    design: StateDropdownDesign.outlined,
                     onChanged: (state) {
                       setState(() {
                         deliveryState = state;
@@ -903,7 +790,12 @@ Future<void> _checkLogin() async {
             _buildTextField(
               controller: postalCodeController,
               hintText: 'ZIP/postal code',
-              keyboardType: TextInputType.text,
+              keyboardType: TextInputType.number,
+              maxLength: 5,
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+                LengthLimitingTextInputFormatter(5),
+              ],
             ),
 
             _buildFieldLabel('Full Address:'),
@@ -958,32 +850,49 @@ Future<void> _checkLogin() async {
                 const SizedBox(width: 10),
                 Expanded(
                   child: RichText(
-                    text: const TextSpan(
-                      style: TextStyle(
+                    text: TextSpan(
+                      style: const TextStyle(
                         color: Colors.black54,
                         fontSize: 13,
                         height: 1.4,
                       ),
                       children: [
-                        TextSpan(
-                          text: 'I agree to the MeroGuru ',
+                        const TextSpan(
+                          text:
+                              'I agree to the MeroGuru ',
                         ),
                         TextSpan(
-                          text: 'Terms and Conditions ',
-                          style: TextStyle(
+                          text: 'Terms and Conditions',
+                          style: const TextStyle(
                             color: Color(0xFFFA6400),
-                            fontWeight: FontWeight.w500,
+                            fontWeight: FontWeight.w600,
+                            decoration:
+                                TextDecoration.underline,
                           ),
+                          recognizer: TapGestureRecognizer()
+                            ..onTap = () {
+                              _openWebsite(_termsUrl);
+                            },
                         ),
-                        TextSpan(text: 'and '),
+                        const TextSpan(
+                          text: ' and ',
+                        ),
                         TextSpan(
                           text: 'Privacy Policy',
-                          style: TextStyle(
+                          style: const TextStyle(
                             color: Color(0xFFFA6400),
-                            fontWeight: FontWeight.w500,
+                            fontWeight: FontWeight.w600,
+                            decoration:
+                                TextDecoration.underline,
                           ),
+                          recognizer: TapGestureRecognizer()
+                            ..onTap = () {
+                              _openWebsite(_privacyUrl);
+                            },
                         ),
-                        TextSpan(text: '.'),
+                        const TextSpan(
+                          text: '.',
+                        ),
                       ],
                     ),
                   ),
@@ -1123,36 +1032,44 @@ Future<void> _checkLogin() async {
 
   // ================= TEXT FIELD =================
 
-  Widget _buildTextField({
-    TextEditingController? controller,
-    String? hintText,
-    Widget? suffixIcon,
-    int maxLines = 1,
-    bool readOnly = false,
-    VoidCallback? onTap,
-    TextInputType? keyboardType,
-    TextCapitalization textCapitalization =
-        TextCapitalization.none,
-  }) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 2),
-      child: TextField(
-        controller: controller,
-        maxLines: maxLines,
-        readOnly: readOnly,
-        onTap: onTap,
-        keyboardType: keyboardType,
-        textCapitalization: textCapitalization,
-        style: const TextStyle(
+ Widget _buildTextField({
+  TextEditingController? controller,
+  String? hintText,
+  Widget? suffixIcon,
+  int maxLines = 1,
+  int? maxLength,
+  bool readOnly = false,
+  VoidCallback? onTap,
+  TextInputType? keyboardType,
+  List<TextInputFormatter>? inputFormatters,
+  TextCapitalization textCapitalization =
+      TextCapitalization.none,
+}) {
+  return Container(
+    margin: const EdgeInsets.only(
+      bottom: 2,
+    ),
+    child: TextField(
+      controller: controller,
+      maxLines: maxLines,
+      maxLength: maxLength,
+      readOnly: readOnly,
+      onTap: onTap,
+      keyboardType: keyboardType,
+      inputFormatters: inputFormatters,
+      textCapitalization:
+          textCapitalization,
+      style: const TextStyle(
+        fontSize: 14,
+        color: Colors.black87,
+      ),
+      decoration: InputDecoration(
+        hintText: hintText,
+        counterText: '',
+        hintStyle: TextStyle(
+          color: Colors.grey.shade400,
           fontSize: 14,
-          color: Colors.black87,
         ),
-        decoration: InputDecoration(
-          hintText: hintText,
-          hintStyle: TextStyle(
-            color: Colors.grey.shade400,
-            fontSize: 14,
-          ),
           fillColor: Colors.white,
           filled: true,
           suffixIcon: suffixIcon,

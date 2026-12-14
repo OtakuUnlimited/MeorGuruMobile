@@ -1,4 +1,4 @@
-name: myapp
+name: MeroGuru
 description: "A new Flutter project."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.0.0+1
+version: 1.0.1+2
 
 environment:
   sdk: ^3.9.0
@@ -47,8 +47,9 @@ dependencies:
   intl: ^0.20.3
   syncfusion_flutter_pdfviewer: ^32.1.19
   nepali_utils: ^3.0.8
-  html: ^0.15.6
+  html: 0.15.6
   share_plus: ^12.0.2
+  google_fonts: ^6.2.1
 
 dev_dependencies:
   flutter_test:
@@ -60,13 +61,29 @@ dev_dependencies:
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
   flutter_lints: ^5.0.0
-  flutter_launcher_icons: ^0.14.3
+  flutter_launcher_icons: ^0.14.4
+  flutter_native_splash: ^2.4.8
 
 flutter_launcher_icons:
   android: true
   ios: true
-  image_path: "assets/images/main-logo.png"
+  image_path: "lib/assets/images/main-logo-ganesh.png"
+  adaptive_icon_background: "#FFFFFF"
+  adaptive_icon_foreground: "lib/assets/images/main-logo-ganesh.png"
 
+flutter_native_splash:
+  color: "#FFFFFF"
+  image: "lib/assets/images/main-logo.png"
+  branding: "lib/assets/images/main-logo.png"
+  branding_mode: bottom
+  android: true
+  ios: true
+  web: false
+  fullscreen: true
+
+  android_12:
+    color: "#FFFFFF"
+    branding: "lib/assets/images/main-logo.png"
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
 
@@ -81,8 +98,10 @@ flutter:
     - lib/assets/images/main-banner.png
     - lib/assets/images/guru.png
     - lib/assets/images/main-logo.png
+    - lib/assets/images/main-logo-ganesh.png
     - lib/assets/json/state.json
 
+  
   # To add assets to your application, add an assets section, like this:
   # assets:
   #   - images/a_dot_burr.jpeg

@@ -2,7 +2,6 @@
 
 import 'package:flutter/material.dart';
 import '../../../constants.dart';
-import '../../../routes/app_routes.dart';
 
 class HeroBanner extends StatelessWidget {
   const HeroBanner({super.key});

@@ -631,9 +631,38 @@ Future<dynamic> saveBasicDetails({
   );
 }
 
-Future<List<dynamic>> fetchUserBookings() async {
-  final response = await _client.get('user/bookings');
-  return response['data'] ?? [];
+Future<List<dynamic>>
+    fetchUserBookings() async {
+  final response = await _client.get(
+    'user/bookings',
+    requireAuth: true,
+  );
+
+  debugPrint('');
+  debugPrint(
+    '========== USER BOOKINGS API RESPONSE ==========',
+  );
+  debugPrint(
+    'Response type: ${response.runtimeType}',
+  );
+  debugPrint('Full response: $response');
+  debugPrint(
+    '================================================',
+  );
+  debugPrint('');
+
+  if (response is Map &&
+      response['bookings'] is List) {
+    return List<dynamic>.from(
+      response['bookings'],
+    );
+  }
+
+  if (response is List) {
+    return List<dynamic>.from(response);
+  }
+
+  return [];
 }
 
 

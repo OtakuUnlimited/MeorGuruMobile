@@ -5,10 +5,10 @@ class EventPackageCard extends StatelessWidget {
   final VoidCallback onBookNow;
 
   const EventPackageCard({
-    Key? key,
+    super.key,
     required this.package,
     required this.onBookNow,
-  }) : super(key: key);
+  });
 
   String _formatShortDescription(String description) {
     String text = description.trim();
@@ -79,7 +79,7 @@ class EventPackageCard extends StatelessWidget {
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.03),
+            color: Colors.black.withValues(alpha: 0.03),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),

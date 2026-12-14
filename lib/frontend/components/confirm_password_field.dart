@@ -6,10 +6,10 @@ class ConfirmPasswordField extends StatefulWidget {
   final TextEditingController confirmController;
 
   const ConfirmPasswordField({
-    Key? key,
+    super.key,
     required this.passwordController,
     required this.confirmController,
-  }) : super(key: key);
+  });
 
   @override
   State<ConfirmPasswordField> createState() =>

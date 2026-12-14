@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../constants.dart';
-
+import '../../components/utils/app_image.dart';
 /// Product Grid/List Card used in Shop layout grids and Detail section related lists
 class ProductCard extends StatelessWidget {
   final double? width;
@@ -58,7 +58,7 @@ class ProductCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
+            color: Colors.black.withValues(alpha: 0.04),
             blurRadius: 6,
             spreadRadius: 2,
           ),
@@ -86,19 +86,18 @@ class ProductCard extends StatelessWidget {
                               color: Colors.grey,
                             ),
                           )
-                        : Image.network(
-                            imagePathUrl,
-                            fit: BoxFit.cover,
+                        : AppImage(
+                            imageUrl: imagePathUrl,
                             width: double.infinity,
-                            errorBuilder: (_, __, ___) {
-                              return Container(
-                                color: Colors.grey.shade100,
-                                child: const Icon(
-                                  Icons.broken_image_outlined,
-                                  color: Colors.grey,
-                                ),
-                              );
-                            },
+                            height: double.infinity,
+                            fit: BoxFit.cover,
+                            fallback: Container(
+                              color: Colors.grey.shade100,
+                              child: const Icon(
+                                Icons.broken_image_outlined,
+                                color: Colors.grey,
+                              ),
+                            ),
                           ),
                   ),
                 ),
@@ -245,11 +244,11 @@ class CategoryPillChip extends StatelessWidget {
   final VoidCallback onTap;
 
   const CategoryPillChip({
-    Key? key,
+    super.key,
     required this.categoryName,
     required this.isSelected,
     required this.onTap,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -262,7 +261,7 @@ class CategoryPillChip extends StatelessWidget {
           color: isSelected ? Colors.grey[200] : Colors.white,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: isSelected ? Colors.transparent : AppColors.orangeMain.withOpacity(0.3),
+            color: isSelected ? Colors.transparent : AppColors.orangeMain.withValues(alpha: 0.3),
           ),
         ),
         child: Text(
@@ -285,12 +284,12 @@ class InlineQtyCounter extends StatelessWidget {
   final bool compactStyle;
 
   const InlineQtyCounter({
-    Key? key,
+    super.key,
     required this.currentCount,
     required this.onAdd,
     required this.onRemove,
     this.compactStyle = false,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -351,11 +350,11 @@ class CheckoutInputField extends StatelessWidget {
   final TextEditingController? fieldController;
 
   const CheckoutInputField({
-    Key? key,
+    super.key,
     required this.labelTitle,
     required this.formPlaceholder,
     this.fieldController,
-  }) : super(key: key);
+  });
 
   @override
   Widget build(BuildContext context) {

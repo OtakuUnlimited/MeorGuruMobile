@@ -48,7 +48,7 @@ class ProfileLocationSection extends StatelessWidget {
             children: [
               CircleAvatar(
                 backgroundColor:
-                    AppColors.orangeMain.withOpacity(0.1),
+                    AppColors.orangeMain.withValues(alpha: 0.1),
                 child: Icon(
                   icon,
                   color: AppColors.orangeMain,
