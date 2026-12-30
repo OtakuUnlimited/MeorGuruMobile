@@ -3,14 +3,14 @@ import 'package:flutter/material.dart';
 class AppColors {
   static const Color orangeMain = Color(0xFFFF6600);
   static const Color maroonRed = Color(0xFFC3242B);
-  static const Color bg = Color(0xFFF9F9F9);
+  static const Color bg = Color(0xFFFBF8F4);
   static const Color greenAccent = Color(0xFF6BBA45);
   static const Color brownAccent = Color(0xFF594136);
   static const Color textDark = Color(0xFF212121);
   static const Color borderGray = Color(0xFFE0E0E0);
   static const Color white = Color(0xFFFFFFFF);
   static const Color black = Color(0xFF000000);
-  static const Color orangeBg = Color(0xFFFBF8F4);
+
 }
 
 Widget buildOutlineTextField(

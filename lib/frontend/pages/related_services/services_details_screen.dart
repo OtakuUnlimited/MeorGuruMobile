@@ -7,6 +7,8 @@ import '../../components/nav_bar/bottom_nav_bar.dart';
 import '../../components/service/service_header_widget.dart';
 import '../../components/location_details_widget.dart';
 import '../../components/service/service_contact_widget.dart';
+import '../../components/utils/skeleton_box.dart';
+
 
 class ServicesDetailsScreen extends StatefulWidget {
   final String slug;
@@ -134,14 +136,157 @@ class _ServicesDetailsScreenState extends State<ServicesDetailsScreen> {
   return result;
 }
 
+Widget _buildServiceDetailsSkeleton() {
+    return SingleChildScrollView(
+      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.symmetric(
+        horizontal: 16,
+        vertical: 16,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Header skeleton
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF9F9FA),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0xFFECEEF0)),
+            ),
+            child: const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SkeletonBox(
+                  width: double.infinity,
+                  height: 190,
+                  borderRadius: 12,
+                ),
+                SizedBox(height: 14),
+                SkeletonBox(width: 220, height: 22, borderRadius: 6),
+                SizedBox(height: 8),
+                SkeletonBox(width: 150, height: 14, borderRadius: 6),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 24),
+
+          // Location card skeleton
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF9F9FA),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: const Color(0xFFECEEF0)),
+            ),
+            child: const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SkeletonBox(width: 140, height: 16, borderRadius: 6),
+                SizedBox(height: 12),
+                SkeletonBox(width: 190, height: 13, borderRadius: 6),
+                SizedBox(height: 8),
+                SkeletonBox(width: 160, height: 13, borderRadius: 6),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 24),
+
+          // Specialties skeleton
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 4),
+            child: SkeletonBox(width: 185, height: 20, borderRadius: 6),
+          ),
+          const SizedBox(height: 14),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: List.generate(
+                2,
+                (_) => const Padding(
+                  padding: EdgeInsets.only(bottom: 14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SkeletonBox(width: 110, height: 12, borderRadius: 4),
+                      SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        children: [
+                          SkeletonBox(width: 84, height: 28, borderRadius: 6),
+                          SkeletonBox(width: 108, height: 28, borderRadius: 6),
+                          SkeletonBox(width: 72, height: 28, borderRadius: 6),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 10),
+
+          // About Us skeleton
+          const SkeletonBox(width: 105, height: 20, borderRadius: 6),
+          const SizedBox(height: 10),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF5F5F5),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SkeletonBox(height: 14, borderRadius: 6),
+                SizedBox(height: 8),
+                SkeletonBox(height: 14, borderRadius: 6),
+                SizedBox(height: 8),
+                SkeletonBox(width: 220, height: 14, borderRadius: 6),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 24),
+
+          // Contact skeleton
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF9F9FA),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: const Color(0xFFECEEF0)),
+            ),
+            child: const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SkeletonBox(width: 130, height: 16, borderRadius: 6),
+                SizedBox(height: 12),
+                SkeletonBox(height: 44, borderRadius: 10),
+                SizedBox(height: 10),
+                SkeletonBox(height: 44, borderRadius: 10),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 20),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    if (isLoading) {
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      );
-    }
-
+  
     final data = service ?? {};
 
     final specialties = _buildSpecialties(data);
@@ -155,7 +300,9 @@ class _ServicesDetailsScreenState extends State<ServicesDetailsScreen> {
       ),
       bottomNavigationBar:
           const CustomBottomNavBar(activeIndex: 3),
-      body: SingleChildScrollView(
+      body: isLoading
+          ? _buildServiceDetailsSkeleton()
+          : SingleChildScrollView(
         padding: const EdgeInsets.symmetric(
           horizontal: 16,
           vertical: 16,

@@ -4,6 +4,8 @@ import '../../../backend/services/content_services.dart';
 import '../../components/nav_bar/top_nav_bar.dart';
 import '../../components/booking_card.dart';
 import '../../../backend/services/shop_service.dart';
+import 'dart:io';
+import 'package:file_picker/file_picker.dart';
 
 class BookingsScreen extends StatefulWidget {
   const BookingsScreen({
@@ -35,8 +37,7 @@ class _BookingsScreenState
   Map<String, dynamic> _normalizeBooking(
   Map<String, dynamic> booking,
 ) {
-  final type =
-      booking['type']?.toString() ?? '';
+  final type = booking['type']?.toString() ?? '';
 
   dynamic service;
 
@@ -44,11 +45,9 @@ class _BookingsScreenState
     case 'puja':
       service = booking['puja'];
       break;
-
     case 'astrology':
       service = booking['astrology'];
       break;
-
     case 'event':
       service = booking['event'];
       break;
@@ -58,35 +57,47 @@ class _BookingsScreenState
       ? Map<String, dynamic>.from(service)
       : <String, dynamic>{};
 
-  final dynamic rawImage =
-      serviceMap['image'];
+  final dynamic rawImage = serviceMap['image'];
 
   String imageUrl = '';
 
   if (rawImage is Map) {
-    imageUrl =
-        rawImage['url']?.toString() ??
+    imageUrl = rawImage['url']?.toString() ??
         rawImage['path']?.toString() ??
         '';
-  } else if (rawImage != null) {
-    imageUrl = rawImage.toString();
+  } else if (rawImage is String) {
+    imageUrl = rawImage;
   }
 
   return {
     ...booking,
-    'title':
-        serviceMap['title']?.toString() ??
+
+    'title': serviceMap['title']?.toString() ??
         _bookingTypeTitle(type),
-    'nepali_title':
-        serviceMap['nepali_title']
-            ?.toString() ??
-        '',
-    'slug':
-        serviceMap['slug']?.toString() ??
-        '',
+
+    'nepali_title': serviceMap['nepali_title']?.toString() ?? '',
+    'slug': serviceMap['slug']?.toString() ?? '',
+
     'image': imageUrl,
-    'date':
+
+    // Fields expected by BookingCard
+    'category': type.isNotEmpty
+        ? type[0].toUpperCase() + type.substring(1)
+        : 'Booking',
+
+    'booking_type': type,
+
+    'created_at': booking['created_at'] ??
+        booking['updated_at'] ??
         booking['date'] ??
+        booking['event_date'] ??
+        '',
+
+    'display_booking_id': booking['booking_number'] ??
+        booking['id'] ??
+        '',
+
+    'date': booking['date'] ??
         booking['event_date'] ??
         booking['updated_at'] ??
         booking['created_at'],
@@ -385,6 +396,40 @@ Widget _buildOrderCard(Map<String, dynamic> order) {
 
           const SizedBox(height: 8),
 
+          const SizedBox(height: 16),
+
+SizedBox(
+  width: double.infinity,
+  height: 46,
+  child: ElevatedButton.icon(
+    onPressed: receipt.isNotEmpty
+        ? () => _downloadOrderReceipt(order)
+        : null,
+    icon: const Icon(
+      Icons.download,
+      color: Colors.white,
+    ),
+    label: Text(
+      receipt.isNotEmpty
+          ? 'DOWNLOAD RECEIPT PDF'
+          : 'RECEIPT NOT AVAILABLE',
+      style: const TextStyle(
+        color: Colors.white,
+        fontWeight: FontWeight.bold,
+        fontSize: 12,
+      ),
+    ),
+    style: ElevatedButton.styleFrom(
+      backgroundColor: const Color(0xFFD35400),
+      disabledBackgroundColor: Colors.grey.shade400,
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(10),
+      ),
+    ),
+  ),
+),
+
           Text(
             'Items: ${order['cart_items_count'] ?? cartItems.length}',
             style: TextStyle(
@@ -396,6 +441,58 @@ Widget _buildOrderCard(Map<String, dynamic> order) {
       ),
     ),
   );
+}
+
+Future<void> _downloadOrderReceipt(
+  Map<String, dynamic> order,
+) async {
+  final orderId = int.tryParse(
+    order['id']?.toString() ?? '',
+  );
+
+  if (orderId == null) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Invalid order ID.')),
+    );
+    return;
+  }
+
+  try {
+    final pdfBytes = await _shopService.downloadOrderReceipt(orderId);
+
+    final orderNumber =
+        order['order_number']?.toString() ?? 'order_$orderId';
+
+    final fileName = 'receipt_$orderNumber.pdf';
+
+    final savePath = await FilePicker.platform.saveFile(
+      dialogTitle: 'Save Order Receipt',
+      fileName: fileName,
+      type: FileType.custom,
+      allowedExtensions: ['pdf'],
+      bytes: pdfBytes,
+    );
+
+    if (savePath == null) {
+      return; // User cancelled
+    }
+
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Receipt downloaded: $fileName'),
+      ),
+    );
+  } catch (e) {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Failed to download receipt: $e'),
+      ),
+    );
+  }
 }
 
 Widget _buildStatusBadge(String label, String status) {

@@ -78,10 +78,13 @@ class BookingCard extends StatelessWidget {
         '';
 
     final String dateTime =
-        booking['created_at'] ?? '';
+    (booking['created_at'] ?? '').toString();
 
     final dynamic bookingId =
-        booking['id'] ?? '';
+    booking['display_booking_id'] ??
+    booking['booking_number'] ??
+    booking['id'] ??
+    '';
 
     return Container(
       margin: const EdgeInsets.only(bottom: 20),
@@ -148,6 +151,18 @@ class BookingCard extends StatelessWidget {
               color: Colors.black87,
             ),
           ),
+
+          if ((booking['nepali_title'] ?? '').toString().isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(
+              booking['nepali_title'].toString(),
+              style: const TextStyle(
+                fontSize: 15,
+                color: Colors.black54,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
 
           const SizedBox(height: 12),
 

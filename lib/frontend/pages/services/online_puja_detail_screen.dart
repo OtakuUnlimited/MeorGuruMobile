@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../backend/services/content_services.dart';
 import '../../components/nav_bar/top_nav_bar.dart';
 import '../../../routes/app_routes.dart';
+import '../../../constants.dart';
 
 class OnlinePujaDetailScreen extends StatefulWidget {
   final String slug;
@@ -33,7 +34,7 @@ class _OnlinePujaDetailScreenState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F9FA),
+      backgroundColor: AppColors.bg,
 
       appBar: const CustomTopNavBar(
         title: "Mero Guru",

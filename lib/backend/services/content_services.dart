@@ -631,7 +631,7 @@ Future<dynamic> saveBasicDetails({
   );
 }
 
-Future<List<dynamic>>
+  Future<List<dynamic>>
     fetchUserBookings() async {
   final response = await _client.get(
     'user/bookings',
@@ -663,7 +663,7 @@ Future<List<dynamic>>
   }
 
   return [];
-}
+  }
 
 
 // ==================== PUJA MATERIALS ====================

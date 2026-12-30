@@ -24,49 +24,34 @@ class AppImage extends StatelessWidget {
 
     final dpr = MediaQuery.devicePixelRatioOf(context);
 
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        // 1. Only use finite dimensions (ignore double.infinity)
-        final double? targetW = (width != null && width!.isFinite)
-            ? width
-            : (constraints.hasBoundedWidth && constraints.maxWidth.isFinite
-                ? constraints.maxWidth
-                : null);
+    // Use explicit finite dimensions when provided; otherwise cap at 600px
+    // so full-width cards still decode crisp without blocking the UI thread.
+    int? cacheW = (width != null && width!.isFinite && width! > 0)
+        ? (width! * dpr).round().clamp(64, 1200)
+        : null;
+    int? cacheH = (height != null && height!.isFinite && height! > 0)
+        ? (height! * dpr).round().clamp(64, 1200)
+        : null;
 
-        final double? targetH = (height != null && height!.isFinite)
-            ? height
-            : (constraints.hasBoundedHeight && constraints.maxHeight.isFinite
-                ? constraints.maxHeight
-                : null);
+    if (cacheW == null && cacheH == null) {
+      cacheW = (320 * dpr).round().clamp(240, 900);
+    } else if (cacheW != null && cacheH != null) {
+      if (cacheW >= cacheH) {
+        cacheH = null;
+      } else {
+        cacheW = null;
+      }
+    }
 
-        // 2. Convert to physical pixels safely
-        int? cacheW = (targetW != null && targetW > 0)
-            ? (targetW * dpr).round().clamp(64, 1200)
-            : null;
-        int? cacheH = (targetH != null && targetH > 0)
-            ? (targetH * dpr).round().clamp(64, 1200)
-            : null;
-
-        // Keep only the larger dimension so aspect ratio is preserved
-        if (cacheW != null && cacheH != null) {
-          if (cacheW >= cacheH) {
-            cacheH = null;
-          } else {
-            cacheW = null;
-          }
-        }
-
-        return Image.network(
-          imageUrl,
-          width: width,
-          height: height,
-          fit: fit,
-          cacheWidth: cacheW,
-          cacheHeight: cacheH,
-          errorBuilder: (context, error, stackTrace) {
-            return fallback ?? const Icon(Icons.broken_image_outlined);
-          },
-        );
+    return Image.network(
+      imageUrl,
+      width: width,
+      height: height,
+      fit: fit,
+      cacheWidth: cacheW,
+      cacheHeight: cacheH,
+      errorBuilder: (context, error, stackTrace) {
+        return fallback ?? const Icon(Icons.broken_image_outlined);
       },
     );
   }

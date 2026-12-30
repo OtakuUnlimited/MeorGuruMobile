@@ -5,9 +5,11 @@ import '../../components/nav_bar/top_nav_bar.dart';
 import '../../components/shop/shop_search_banner.dart';
 import '../../components/shop/shop_category_scroller.dart';
 import '../../components/shop/popular_item_carousel.dart';
-import '../../components/shop/shop_widgets.dart'; // Contains ProductCard structural styling
+import '../../components/shop/shop_widgets.dart';
 import '../../../backend/services/shop_service.dart';
 import '../../../routes/app_routes.dart';
+import '../../components/utils/section_skeletons.dart';
+import '../../components/utils/skeleton_box.dart';
 
 class ShopScreen extends StatefulWidget {
   const ShopScreen({super.key});
@@ -101,7 +103,7 @@ Future<void> _searchProducts(String query) async {
 
     setState(() {
       _featuredItems = products;
-      _loading = false;
+      _productsLoading = false;
     });
   } catch (error, stackTrace) {
     debugPrint('SEARCH ERROR: $error');
@@ -114,10 +116,102 @@ Future<void> _searchProducts(String query) async {
     });
   }
 }
+ Widget _buildShopPageSkeleton(
+    double screenWidth,
+    double horizontalPadding,
+    double headingSize,
+    double spacing,
+  ) {
+    final int columns =
+        responsiveShopColumns(screenWidth - (horizontalPadding * 2));
+    final double cardWidth =
+        ((screenWidth - (horizontalPadding * 2) - 18.0 - spacing) / 2)
+            .clamp(140.0, 220.0);
+    final double carouselHeight = (cardWidth * 1.52).clamp(235.0, 310.0);
+
+    return SingleChildScrollView(
+      physics: const NeverScrollableScrollPhysics(),
+      padding: EdgeInsets.symmetric(horizontal: horizontalPadding),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SizedBox(height: 12),
+          const SkeletonBox(height: 48, borderRadius: 10),
+          const SizedBox(height: 16),
+          SkeletonBox(width: 130, height: headingSize, borderRadius: 6),
+          const SizedBox(height: 12),
+          SizedBox(
+            height: carouselHeight,
+            child: ListView.builder(
+              scrollDirection: Axis.horizontal,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: 6,
+              itemBuilder: (_, __) => Container(
+                width: cardWidth,
+                margin: const EdgeInsets.only(right: 12),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: const [
+                    Expanded(
+                      child: SkeletonBox(
+                        width: double.infinity,
+                        borderRadius: 16,
+                      ),
+                    ),
+                    Padding(
+                      padding: EdgeInsets.all(12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          SkeletonBox(height: 13, borderRadius: 6),
+                          SizedBox(height: 6),
+                          SkeletonBox(width: 80, height: 12, borderRadius: 6),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 24),
+          Row(
+            children: const [
+              SkeletonBox(width: 64, height: 32, borderRadius: 20),
+              SizedBox(width: 8),
+              SkeletonBox(width: 88, height: 32, borderRadius: 20),
+              SizedBox(width: 8),
+              SkeletonBox(width: 78, height: 32, borderRadius: 20),
+            ],
+          ),
+          const SizedBox(height: 24),
+          SkeletonBox(width: 140, height: headingSize, borderRadius: 6),
+          const SizedBox(height: 12),
+          ShopGridSkeleton(
+            columns: columns,
+            childAspectRatio: 0.72,
+            crossAxisSpacing: spacing,
+            mainAxisSpacing: spacing,
+            contentLength: columns * 2,
+          ),
+          const SizedBox(height: 20),
+        ],
+      ),
+    );
+  }
 
 
   @override
   Widget build(BuildContext context) {
+    final double screenWidth = MediaQuery.sizeOf(context).width;
+    final bool isWide = screenWidth >= 600;
+    final double horizontalPadding = isWide ? 24.0 : 16.0;
+    final double headingSize = isWide ? 20.0 : 18.0;
+    final double spacing = isWide ? 16.0 : 12.0;
     return Scaffold(
       // Integrated custom shared top bar with your actions config context
       appBar: CustomTopNavBar(
@@ -127,9 +221,12 @@ Future<void> _searchProducts(String query) async {
         showCart: true,
       ),
       body: _loading
-    ? const Center(
-        child: CircularProgressIndicator(),
-      )
+          ? _buildShopPageSkeleton(
+              screenWidth,
+              horizontalPadding,
+              headingSize,
+              spacing,
+            )
     : SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 16.0),
         child: Column(
@@ -142,6 +239,32 @@ Future<void> _searchProducts(String query) async {
             ),
 
             const SizedBox(height: 16),
+
+            
+
+            const Text(
+              'Popular Items',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: AppColors.textDark,
+              ),
+            ),
+
+            const SizedBox(height: 12),
+
+            PopularItemsCarousel(
+              items: _popularItems,
+              onItemTap: (item) {
+                Navigator.pushNamed(
+                  context,
+                  AppRoutes.itemDetail,
+                  arguments: item['slug'],
+                );
+              },
+            ), 
+
+            const SizedBox(height: 24),
 
             ShopCategoryScroller(
               categories: [
@@ -199,30 +322,6 @@ Future<void> _searchProducts(String query) async {
 
             const SizedBox(height: 24),
 
-            const Text(
-              'Popular Items',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: AppColors.textDark,
-              ),
-            ),
-
-            const SizedBox(height: 12),
-
-            PopularItemsCarousel(
-              items: _popularItems,
-              onItemTap: (item) {
-                Navigator.pushNamed(
-                  context,
-                  AppRoutes.itemDetail,
-                  arguments: item['slug'],
-                );
-              },
-            ),
-
-            const SizedBox(height: 24),
-
             Text(
               _activeCategory == 'All'
                   ? 'All Products'
@@ -235,32 +334,50 @@ Future<void> _searchProducts(String query) async {
             ),
 
             const SizedBox(height: 12),
-    _productsLoading
-    ? const SizedBox(
-        height: 220,
-        child: Center(
-          child: CircularProgressIndicator(),
-        ),
-      )
-    : _featuredItems.isEmpty
-        ? const SizedBox(
-            height: 180,
-            child: Center(
-              child: Text(
-                'No products found',
-              ),
-            ),
-          )
-        : GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              gridDelegate:
-                  const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
-                childAspectRatio: 0.74,
-                crossAxisSpacing: 12,
-                mainAxisSpacing: 12,
-              ),
+              if (_productsLoading)
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final int columns = responsiveShopColumns(
+                      constraints.maxWidth,
+                    );
+                    final int expectedCount = _featuredItems.isNotEmpty
+                        ? _featuredItems.length
+                        : columns * 2;
+
+                    return ShopGridSkeleton(
+                      columns: columns,
+                      childAspectRatio: 0.72,
+                      crossAxisSpacing: spacing,
+                      mainAxisSpacing: spacing,
+                      contentLength: expectedCount,
+                    );
+                  },
+                )
+              else if (_featuredItems.isEmpty)
+                const SizedBox(
+                  height: 180,
+                  child: Center(
+                    child: Text('No products found'),
+                  ),
+                )
+              else
+                LayoutBuilder(
+            builder: (context, constraints) {
+              final int columns = responsiveShopColumns(
+                constraints.maxWidth,
+              );
+              final double spacing = isWide ? 16.0 : 12.0;
+
+              return GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                gridDelegate:
+                    SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: columns,
+                  childAspectRatio: 0.72,
+                  crossAxisSpacing: spacing,
+                  mainAxisSpacing: spacing,
+                ),
               itemCount: _featuredItems.length,
               itemBuilder: (context, index) {
                 final product = _featuredItems[index];
@@ -304,9 +421,9 @@ Future<void> _searchProducts(String query) async {
                       englishName:
                           product['english_name']?.toString() ?? '',
                       priceString:
-                          '\$${originalPrice.toStringAsFixed(2)} AUD',
+                          '\$${originalPrice.toStringAsFixed(2)} ',
                       discountedPriceString: hasDiscount
-                          ? '\$${discountedPrice.toStringAsFixed(2)} AUD'
+                          ? '\$${discountedPrice.toStringAsFixed(2)} '
                           : null,
                       discountPercentage: hasDiscount
                       ? (product['discount']?['type']?.toString() =='percentage'
@@ -329,6 +446,8 @@ Future<void> _searchProducts(String query) async {
                     ),
                   );
               },
+              );
+            },
             ),
 
             const SizedBox(height: 20),

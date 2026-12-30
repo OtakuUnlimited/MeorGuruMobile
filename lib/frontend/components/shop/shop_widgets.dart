@@ -1,6 +1,13 @@
 import 'package:flutter/material.dart';
 import '../../../constants.dart';
 import '../../components/utils/app_image.dart';
+
+/// Shared helper for Shop Grids: fits 2 columns on phones up to a max of 5 on wide tablets
+int responsiveShopColumns(double availableWidth) {
+  final int cols = (availableWidth / 165.0).floor();
+  return cols.clamp(2, 5);
+}
+
 /// Product Grid/List Card used in Shop layout grids and Detail section related lists
 class ProductCard extends StatelessWidget {
   final double? width;
@@ -33,20 +40,26 @@ class ProductCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hasDiscount =
-        discountedPriceString != null &&
+    final double screenWidth = MediaQuery.sizeOf(context).width;
+    final bool isCompact = screenWidth < 360;
+    final bool isWide = screenWidth >= 600;
+
+    final hasDiscount = discountedPriceString != null &&
         discountedPriceString!.isNotEmpty &&
         discountedPriceString != priceString;
 
     String? discountText;
-
     if (discountPercentage != null && discountPercentage! > 0) {
-      discountText =
-          '${discountPercentage!.toStringAsFixed(0)}% OFF';
+      discountText = '${discountPercentage!.toStringAsFixed(0)}% OFF';
     } else if (discountAmount != null && discountAmount! > 0) {
-      discountText =
-          '\$${discountAmount!.toStringAsFixed(2)} OFF';
+      discountText = '\$${discountAmount!.toStringAsFixed(2)} OFF';
     }
+
+    final double badgeFontSize = isCompact ? 9.5 : 11.0;
+    final double titleFontSize = isCompact ? 13.0 : (isWide ? 15.0 : 14.0);
+    final double subTitleFontSize = isCompact ? 11.0 : 12.0;
+    final double priceFontSize = isCompact ? 13.0 : (isWide ? 15.0 : 14.0);
+    final double contentPadding = isCompact ? 10.0 : 12.0;
 
     return Container(
       width: width,
@@ -109,7 +122,7 @@ class ProductCard extends StatelessWidget {
                     right: 8,
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 4,
+                        horizontal: 6,
                         vertical: 2,
                       ),
                       decoration: BoxDecoration(
@@ -118,9 +131,9 @@ class ProductCard extends StatelessWidget {
                       ),
                       child: Text(
                         discountText,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: Colors.white,
-                          fontSize: 11,
+                          fontSize: badgeFontSize,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -134,20 +147,18 @@ class ProductCard extends StatelessWidget {
                     bottom: 8,
                     child: Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 4,
+                        horizontal: 6,
                         vertical: 2,
                       ),
                       decoration: BoxDecoration(
-                        color: Colors.green,
+                        color: inStock! ? Colors.green : Colors.red.shade600,
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
-                        inStock!
-                            ? 'In Stock'
-                            : 'Out of Stock',
-                        style: const TextStyle(
+                        inStock! ? 'In Stock' : 'Out of Stock',
+                        style: TextStyle(
                           color: Colors.white,
-                          fontSize: 11,
+                          fontSize: badgeFontSize,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
@@ -159,25 +170,25 @@ class ProductCard extends StatelessWidget {
 
           // PRODUCT INFORMATION
           Padding(
-            padding: const EdgeInsets.all(12),
+            padding: EdgeInsets.all(contentPadding),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
                 // ORIGINAL / LOCAL NAME
                 Text(
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 14,
+                  style: TextStyle(
+                    fontSize: titleFontSize,
                     color: AppColors.maroonRed,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
 
                 // ENGLISH NAME
-                if (englishName != null &&
-                    englishName!.trim().isNotEmpty)
+                if (englishName != null && englishName!.trim().isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(top: 2),
                     child: Text(
@@ -185,34 +196,36 @@ class ProductCard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 12,
+                        fontSize: subTitleFontSize,
                         color: Colors.grey.shade600,
                       ),
                     ),
                   ),
 
-                const SizedBox(height: 8),
+                SizedBox(height: isCompact ? 6 : 8),
 
                 // PRICE
                 if (hasDiscount)
                   Column(
-                    crossAxisAlignment:
-                        CrossAxisAlignment.start,
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         priceString,
-                        style: const TextStyle(
-                          fontSize: 12,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: subTitleFontSize,
                           color: Colors.grey,
-                          decoration:
-                              TextDecoration.lineThrough,
+                          decoration: TextDecoration.lineThrough,
                         ),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         discountedPriceString!,
-                        style: const TextStyle(
-                          fontSize: 14,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: priceFontSize,
                           color: AppColors.orangeMain,
                           fontWeight: FontWeight.bold,
                         ),
@@ -222,8 +235,10 @@ class ProductCard extends StatelessWidget {
                 else
                   Text(
                     priceString,
-                    style: const TextStyle(
-                      fontSize: 14,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: priceFontSize,
                       color: AppColors.orangeMain,
                       fontWeight: FontWeight.bold,
                     ),
@@ -252,21 +267,32 @@ class CategoryPillChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final double screenWidth = MediaQuery.sizeOf(context).width;
+    final bool isCompact = screenWidth < 360;
+    final bool isWide = screenWidth >= 600;
+
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        margin: const EdgeInsets.only(right: 8),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        margin: EdgeInsets.only(right: isWide ? 10 : 8),
+        padding: EdgeInsets.symmetric(
+          horizontal: isCompact ? 12 : (isWide ? 18 : 16),
+          vertical: isCompact ? 5 : 6,
+        ),
+        alignment: Alignment.center,
         decoration: BoxDecoration(
           color: isSelected ? Colors.grey[200] : Colors.white,
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: isSelected ? Colors.transparent : AppColors.orangeMain.withValues(alpha: 0.3),
+            color: isSelected
+                ? Colors.transparent
+                : AppColors.orangeMain.withValues(alpha: 0.3),
           ),
         ),
         child: Text(
           categoryName,
           style: TextStyle(
+            fontSize: isCompact ? 12.5 : (isWide ? 14.5 : 13.5),
             color: isSelected ? Colors.black : AppColors.orangeMain,
             fontWeight: FontWeight.w500,
           ),
@@ -293,6 +319,8 @@ class InlineQtyCounter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final bool isCompact = MediaQuery.sizeOf(context).width < 360;
+
     if (compactStyle) {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -305,15 +333,27 @@ class InlineQtyCounter extends StatelessWidget {
           children: [
             GestureDetector(
               onTap: onRemove,
-              child: const Padding(padding: EdgeInsets.all(4), child: Icon(Icons.remove, size: 16)),
+              child: Padding(
+                padding: EdgeInsets.all(isCompact ? 3 : 4),
+                child: Icon(Icons.remove, size: isCompact ? 14 : 16),
+              ),
             ),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8.0),
-              child: Text('$currentCount', style: const TextStyle(fontWeight: FontWeight.bold)),
+              padding: EdgeInsets.symmetric(horizontal: isCompact ? 6.0 : 8.0),
+              child: Text(
+                '$currentCount',
+                style: TextStyle(
+                  fontSize: isCompact ? 12.5 : 14.0,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
             ),
             GestureDetector(
               onTap: onAdd,
-              child: const Padding(padding: EdgeInsets.all(4), child: Icon(Icons.add, size: 16)),
+              child: Padding(
+                padding: EdgeInsets.all(isCompact ? 3 : 4),
+                child: Icon(Icons.add, size: isCompact ? 14 : 16),
+              ),
             ),
           ],
         ),
@@ -321,7 +361,10 @@ class InlineQtyCounter extends StatelessWidget {
     }
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      padding: EdgeInsets.symmetric(
+        horizontal: isCompact ? 12 : 16,
+        vertical: isCompact ? 6 : 10,
+      ),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(30),
         border: Border.all(color: Colors.grey.shade300),
@@ -329,14 +372,36 @@ class InlineQtyCounter extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          const Text('Quantity', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+          Flexible(
+            child: Text(
+              'Quantity',
+              style: TextStyle(
+                fontSize: isCompact ? 15 : 18,
+                fontWeight: FontWeight.bold,
+              ),
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
           Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              IconButton(icon: const Icon(Icons.remove), onPressed: onRemove),
-              Text('$currentCount', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-              IconButton(icon: const Icon(Icons.add), onPressed: onAdd),
+              IconButton(
+                icon: Icon(Icons.remove, size: isCompact ? 20 : 24),
+                onPressed: onRemove,
+              ),
+              Text(
+                '$currentCount',
+                style: TextStyle(
+                  fontSize: isCompact ? 17 : 20,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              IconButton(
+                icon: Icon(Icons.add, size: isCompact ? 20 : 24),
+                onPressed: onAdd,
+              ),
             ],
-          )
+          ),
         ],
       ),
     );
@@ -358,20 +423,34 @@ class CheckoutInputField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final double screenWidth = MediaQuery.sizeOf(context).width;
+    final bool isCompact = screenWidth < 360;
+
     return Padding(
-      padding: const EdgeInsets.only(bottom: 16.0),
-      child: Column(  
+      padding: EdgeInsets.only(bottom: isCompact ? 12.0 : 16.0),
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(labelTitle, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+          Text(
+            labelTitle,
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: isCompact ? 13.5 : 15.0,
+            ),
+          ),
           const SizedBox(height: 6),
           TextField(
             controller: fieldController,
+            style: TextStyle(fontSize: isCompact ? 14.0 : 15.5),
             decoration: InputDecoration(
               hintText: formPlaceholder,
               hintStyle: const TextStyle(color: Colors.black26),
-              enabledBorder: const UnderlineInputBorder(borderSide: BorderSide(color: Colors.black26)),
-              focusedBorder: const UnderlineInputBorder(borderSide: BorderSide(color: AppColors.orangeMain)),
+              enabledBorder: const UnderlineInputBorder(
+                borderSide: BorderSide(color: Colors.black26),
+              ),
+              focusedBorder: const UnderlineInputBorder(
+                borderSide: BorderSide(color: AppColors.orangeMain),
+              ),
             ),
           ),
         ],

@@ -9,6 +9,8 @@ import '../../components/shop/item_image_gallery.dart';
 import '../../../backend/services/shop_service.dart';
 import '../../../routes/app_routes.dart';
 import '../../../backend/utils/auth_guard.dart';
+import '../../components/utils/section_skeletons.dart';
+import '../../components/utils/skeleton_box.dart';
 
 class ItemDetailScreen extends StatefulWidget {
   final String slug;
@@ -353,6 +355,106 @@ class _ItemDetailScreenState
       );
     }
 
+    Widget _buildItemDetailSkeleton({
+    int relatedCount = 3,
+    int featuredCount = 4,
+  }) {
+    return SingleChildScrollView(
+      physics: const NeverScrollableScrollPhysics(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SkeletonBox(
+            width: double.infinity,
+            height: 300,
+            borderRadius: 0,
+          ),
+          Padding(
+            padding: const EdgeInsets.all(20.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SkeletonBox(width: 240, height: 34, borderRadius: 8),
+                const SizedBox(height: 8),
+                const SkeletonBox(width: 160, height: 20, borderRadius: 6),
+                const SizedBox(height: 14),
+                const Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    SkeletonBox(width: 140, height: 26, borderRadius: 6),
+                    SkeletonBox(width: 86, height: 28, borderRadius: 20),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                const SkeletonBox(height: 54, borderRadius: 30),
+                const SizedBox(height: 24),
+                const SkeletonBox(width: 100, height: 16, borderRadius: 6),
+                const SizedBox(height: 10),
+                const SkeletonBox(height: 14, borderRadius: 6),
+                const SizedBox(height: 6),
+                const SkeletonBox(height: 14, borderRadius: 6),
+                const SizedBox(height: 6),
+                const SkeletonBox(width: 220, height: 14, borderRadius: 6),
+                const Divider(height: 40, thickness: 1),
+                const SkeletonBox(width: 120, height: 18, borderRadius: 6),
+                const SizedBox(height: 12),
+                SizedBox(
+                  height: 220,
+                  child: ListView.builder(
+                    scrollDirection: Axis.horizontal,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: relatedCount < 1 ? 1 : relatedCount,
+                    itemBuilder: (_, __) => Container(
+                      width: 150,
+                      margin: const EdgeInsets.only(right: 12),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: const Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: SkeletonBox(borderRadius: 16),
+                          ),
+                          Padding(
+                            padding: EdgeInsets.all(10),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                SkeletonBox(height: 13, borderRadius: 6),
+                                SizedBox(height: 6),
+                                SkeletonBox(
+                                  width: 75,
+                                  height: 12,
+                                  borderRadius: 6,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 30),
+                const SkeletonBox(width: 150, height: 18, borderRadius: 6),
+                const SizedBox(height: 12),
+                ShopGridSkeleton(
+                  columns: 2,
+                  childAspectRatio: 0.74,
+                  crossAxisSpacing: 12,
+                  mainAxisSpacing: 12,
+                  contentLength: featuredCount < 1 ? 2 : featuredCount,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   // ============================================================
   // BUILD
   // ============================================================
@@ -371,9 +473,12 @@ class _ItemDetailScreenState
       ),
 
       body: _loading
-          ? const Center(
-              child:
-                  CircularProgressIndicator(),
+          ? _buildItemDetailSkeleton(
+              relatedCount:
+                  _relatedProducts.isNotEmpty ? _relatedProducts.length : 3,
+              featuredCount: _featuredProducts.isNotEmpty
+                  ? _featuredProducts.length
+                  : 4,
             )
           : _product == null
               ? const Center(

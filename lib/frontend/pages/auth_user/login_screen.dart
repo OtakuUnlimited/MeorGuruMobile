@@ -60,6 +60,9 @@ class _LoginScreenState extends State<LoginScreen> {
       if (result['success'] == true) {
         final user = result['data'];
 
+        debugPrint('LOGIN USER DATA => $user');
+
+
         final bool isVerified =
             user['email_or_otp_verified'] == 1;
 

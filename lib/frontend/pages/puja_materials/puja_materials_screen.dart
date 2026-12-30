@@ -5,6 +5,7 @@ import '../../components/puja_material_card.dart';
 import '../../../routes/app_routes.dart';
 import '../../components/nav_bar/top_nav_bar.dart';
 import '../../components/nav_bar/bottom_nav_bar.dart';
+import '../../components/utils/skeleton_box.dart';
 
 class PujaMaterialsScreen extends StatefulWidget {
   const PujaMaterialsScreen({super.key});
@@ -61,6 +62,73 @@ class _PujaMaterialsScreenState extends State<PujaMaterialsScreen> {
     }
   }
 
+  Widget _buildPujaMaterialsSkeleton({int contentLength = 5}) {
+    final int itemCount = contentLength < 1 ? 1 : contentLength;
+
+    return ListView.builder(
+      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.symmetric(
+        horizontal: 16,
+        vertical: 16,
+      ),
+      itemCount: itemCount,
+      itemBuilder: (_, __) => Container(
+        margin: const EdgeInsets.only(bottom: 14),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.05),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: const Row(
+          children: [
+            SkeletonBox(
+              width: 64,
+              height: 64,
+              borderRadius: 12,
+            ),
+            SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SkeletonBox(
+                    width: 160,
+                    height: 16,
+                    borderRadius: 6,
+                  ),
+                  SizedBox(height: 8),
+                  SkeletonBox(
+                    height: 12,
+                    borderRadius: 6,
+                  ),
+                  SizedBox(height: 6),
+                  SkeletonBox(
+                    width: 120,
+                    height: 12,
+                    borderRadius: 6,
+                  ),
+                ],
+              ),
+            ),
+            SizedBox(width: 10),
+            SkeletonBox(
+              width: 24,
+              height: 24,
+              borderRadius: 12,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -81,10 +149,8 @@ class _PujaMaterialsScreenState extends State<PujaMaterialsScreen> {
 
   Widget _buildBody() {
     if (_isLoading) {
-      return const Center(
-        child: CircularProgressIndicator(
-          color: Color(0xFFFA6400),
-        ),
+      return _buildPujaMaterialsSkeleton(
+        contentLength: _pujas.isNotEmpty ? _pujas.length : 5,
       );
     }
 

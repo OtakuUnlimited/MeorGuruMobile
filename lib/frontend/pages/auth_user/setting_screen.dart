@@ -213,13 +213,13 @@ Future<void> deleteAccount() async {
             PasswordField(
               controller: _oldPasswordController,
               label: 'Old Password',
-              hint: '',
+              hint: 'Old Password',
             ),
             const SizedBox(height: 20),
             PasswordField(
               controller: _newPasswordController,
               label: 'New Password',
-              hint: '',
+              hint: 'New Password',
               showValidation: false, // Set to true if you want the checklist criteria displayed below the container box field.
             ),
             const SizedBox(height: 20),

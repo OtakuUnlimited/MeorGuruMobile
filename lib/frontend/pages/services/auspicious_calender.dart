@@ -4,6 +4,8 @@ import 'package:nepali_utils/nepali_utils.dart';
 import '../../../backend/services/content_services.dart';
 import '../../components/nav_bar/top_nav_bar.dart';
 import '../../components/nav_bar/bottom_nav_bar.dart';
+import '../../../constants.dart';
+import '../../components/utils/skeleton_box.dart';
 
 class AuspiciousCalender extends StatefulWidget {
   const AuspiciousCalender({super.key});
@@ -221,17 +223,107 @@ class _AuspiciousCalenderState extends State<AuspiciousCalender> {
     return result;
   }
 
+   Widget _buildCalendarGridSkeleton() {
+    return Column(
+      children: [
+        const Row(
+          children: [
+            Expanded(child: SkeletonBox(height: 22, borderRadius: 6)),
+            SizedBox(width: 24),
+            Expanded(child: SkeletonBox(height: 22, borderRadius: 6)),
+          ],
+        ),
+        const SizedBox(height: 14),
+        GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          itemCount: 35,
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 7,
+            crossAxisSpacing: 4,
+            mainAxisSpacing: 4,
+            childAspectRatio: 0.58,
+          ),
+          itemBuilder: (_, __) => const SkeletonBox(borderRadius: 6),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCalendarPageSkeleton() {
+    return SingleChildScrollView(
+      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(16, 28, 16, 40),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 720),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SkeletonBox(width: 220, height: 32, borderRadius: 8),
+              const SizedBox(height: 20),
+              LayoutBuilder(
+                builder: (_, box) {
+                  final width =
+                      box.maxWidth < 560 ? box.maxWidth : (box.maxWidth - 12) / 2;
+                  return Wrap(
+                    spacing: 12,
+                    runSpacing: 12,
+                    children: [
+                      SkeletonBox(width: width, height: 54, borderRadius: 14),
+                      SkeletonBox(width: width, height: 54, borderRadius: 14),
+                      SkeletonBox(width: width, height: 54, borderRadius: 14),
+                      SkeletonBox(width: width, height: 54, borderRadius: 14),
+                      const SkeletonBox(height: 50, borderRadius: 8),
+                    ],
+                  );
+                },
+              ),
+              const SizedBox(height: 18),
+              const Center(
+                child: SkeletonBox(width: 310, height: 16, borderRadius: 6),
+              ),
+              const SizedBox(height: 18),
+              _buildCalendarGridSkeleton(),
+              const SizedBox(height: 28),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(27),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(34),
+                ),
+                child: const Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SkeletonBox(width: 140, height: 28, borderRadius: 20),
+                    SizedBox(height: 15),
+                    SkeletonBox(width: 240, height: 38, borderRadius: 8),
+                    SizedBox(height: 10),
+                    SkeletonBox(width: 180, height: 18, borderRadius: 6),
+                    SizedBox(height: 24),
+                    SkeletonBox(height: 64, borderRadius: 22),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.bg,
         appBar: const CustomTopNavBar(
           title: 'CALENDAR',
           style: NavBarStyle.BrandedLight,
           showMenu: true,
         ),
         body: SafeArea(
-          child: loadingFilters
-              ? const Center(child: CircularProgressIndicator(color: orange))
+         child: loadingFilters
+              ? _buildCalendarPageSkeleton()
               : RefreshIndicator(
                   color: orange,
                   onRefresh: loadFilters,

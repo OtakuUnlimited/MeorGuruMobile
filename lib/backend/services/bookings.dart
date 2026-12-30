@@ -25,9 +25,7 @@ Future<int?> _getAuthenticatedUserId() async {
     final dynamic response =
         await AuthService().getProfile();
 
-    debugPrint(
-      'BOOKING USER PROFILE RESPONSE: $response',
-    );
+   
 
     dynamic userData = response;
 
@@ -51,9 +49,9 @@ Future<int?> _getAuthenticatedUserId() async {
       );
     }
   } catch (error, stackTrace) {
-    debugPrint(
-      'BOOKING USER ID ERROR: $error',
-    );
+    // debugPrint(
+    //   'BOOKING USER ID ERROR: $error',
+    // );
 
     debugPrintStack(
       stackTrace: stackTrace,
@@ -124,9 +122,9 @@ required String countryCode,
   request['user_id'] = userId;
 }
 
-  debugPrint(
-    'PUJA BOOKING REQUEST: $request',
-  );
+  // debugPrint(
+  //   'PUJA BOOKING REQUEST: $request',
+  // );
 
   final response = await _client.post(
     'puja/booking',
@@ -134,9 +132,9 @@ required String countryCode,
     requireAuth: useAuthentication,
   );
 
-  debugPrint(
-    'PUJA BOOKING RESPONSE: $response',
-  );
+  // debugPrint(
+  //   'PUJA BOOKING RESPONSE: $response',
+  // );
 
   return response;
 }
@@ -213,9 +211,9 @@ final userId = useAuthentication
   request['user_id'] = userId;
 }
 
-  debugPrint(
-    'ASTROLOGY BOOKING REQUEST: $request',
-  );
+  // debugPrint(
+  //   'ASTROLOGY BOOKING REQUEST: $request',
+  // );
 
   final response = await _client.post(
     'astrology/booking',
@@ -223,9 +221,9 @@ final userId = useAuthentication
     requireAuth: useAuthentication,
   );
 
-  debugPrint(
-    'ASTROLOGY BOOKING RESPONSE: $response',
-  );
+  // debugPrint(
+  //   'ASTROLOGY BOOKING RESPONSE: $response',
+  // );
 
   return response;
 }
@@ -275,9 +273,9 @@ final userId = useAuthentication
   request['user_id'] = userId;
 }
 
-  debugPrint(
-    'EVENT BOOKING REQUEST: $request',
-  );
+  // debugPrint(
+  //   'EVENT BOOKING REQUEST: $request',
+  // );
 
   final response = await _client.post(
     'event/booking',
@@ -285,9 +283,9 @@ final userId = useAuthentication
     requireAuth: useAuthentication,
   );
 
-  debugPrint(
-    'EVENT BOOKING RESPONSE: $response',
-  );
+  // debugPrint(
+  //   'EVENT BOOKING RESPONSE: $response',
+  // );
 
   return response;
 }

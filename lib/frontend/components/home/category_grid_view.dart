@@ -1,17 +1,18 @@
 import 'package:flutter/material.dart';
-import '../../constants.dart';
-import '../../backend/services/content_services.dart';
-import '../../routes/app_routes.dart';
-import 'utils/app_image.dart'; // Adjust path to your AppImage widget
+import '../../../constants.dart';
+import '../../../backend/services/content_services.dart';
+import '../../../routes/app_routes.dart';
+import '../utils/app_image.dart';
+import '../utils/section_skeletons.dart';
 
 class CategoryGridView extends StatefulWidget {
-  /// Optional override; when null, columns adjust automatically to available width
   final int? crossAxisCount;
   final double? childAspectRatio;
   final bool shrinkWrap;
   final bool isCompact;
   final ScrollPhysics? physics;
   final void Function(Map<String, dynamic> category)? onCategoryTap;
+    final int? contentLength;
 
   const CategoryGridView({
     super.key,
@@ -21,6 +22,7 @@ class CategoryGridView extends StatefulWidget {
     this.isCompact = false,
     this.physics = const NeverScrollableScrollPhysics(),
     this.onCategoryTap,
+    this.contentLength,
   });
 
   @override
@@ -59,30 +61,29 @@ class _CategoryGridViewState extends State<CategoryGridView> {
     }
   }
 
-  /// Calculates optimal column count so wide screens/tablets show more items per row
-  int _resolveColumns(double availableWidth) {
-    if (widget.crossAxisCount != null) return widget.crossAxisCount!;
-
-    // Target ~105px per tile in normal mode, ~90px in compact mode
-    final double targetTileWidth = widget.isCompact ? 92.0 : 108.0;
-    final int calculated = (availableWidth / targetTileWidth).floor();
-
-    // Minimum 3 columns on phones; up to 6–8 columns on wide tablets
-    return calculated.clamp(3, 8);
-  }
-
   @override
   Widget build(BuildContext context) {
-    final screenWidth = MediaQuery.sizeOf(context).width;
+    final double screenWidth = MediaQuery.sizeOf(context).width;
     final bool isWide = screenWidth >= 600;
+    final int columns = widget.crossAxisCount ?? (isWide ? 6 : 3);
+    final double spacing = widget.isCompact ? 10.0 : (isWide ? 14.0 : 12.0);
+    final double horizontalMargin = widget.isCompact ? 0.0 : (isWide ? 24.0 : 16.0);
+    final double containerPadding = widget.isCompact ? 0.0 : (isWide ? 20.0 : 16.0);
+
+    final double innerWidth =
+        screenWidth - (horizontalMargin * 2) - (containerPadding * 2);
+    final double tileWidth =
+        ((innerWidth - (spacing * (columns - 1))) / columns).clamp(72.0, 180.0);
+
+    final visibleCategories = categories.take(6).toList();
+    final int rowCount = (visibleCategories.length / columns).ceil();
+
+    final int skeletonCount =
+        categories.isNotEmpty ? categories.length : (widget.contentLength ?? 6);
 
     return Container(
-      margin: widget.isCompact
-          ? EdgeInsets.zero
-          : EdgeInsets.symmetric(horizontal: isWide ? 24 : 16),
-      padding: widget.isCompact
-          ? EdgeInsets.zero
-          : EdgeInsets.all(isWide ? 20 : 16),
+      margin: EdgeInsets.symmetric(horizontal: horizontalMargin),
+      padding: EdgeInsets.all(containerPadding),
       decoration: widget.isCompact
           ? null
           : BoxDecoration(
@@ -101,59 +102,52 @@ class _CategoryGridViewState extends State<CategoryGridView> {
               ),
             ),
       child: isLoading
-          ? const Center(
-              child: Padding(
-                padding: EdgeInsets.all(24),
-                child: CircularProgressIndicator(
-                  color: AppColors.orangeMain,
-                ),
-              ),
+          ? CategoryGridSkeleton(
+              columns: columns,
+              spacing: spacing,
+              tileWidth: tileWidth,
+              isCompact: widget.isCompact,
+              contentLength: skeletonCount,
             )
-          : categories.isEmpty
+          : visibleCategories.isEmpty
               ? const Center(
                   child: Padding(
                     padding: EdgeInsets.all(16),
                     child: Text("Unable to load services at this time."),
                   ),
                 )
-              : LayoutBuilder(
-                  builder: (context, constraints) {
-                    final double availableWidth = constraints.maxWidth;
-                    final int columns = _resolveColumns(availableWidth);
-                    final double spacing = widget.isCompact
-                        ? 10.0
-                        : (isWide ? 16.0 : 12.0);
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: List.generate(rowCount, (rowIndex) {
+                    final int startIndex = rowIndex * columns;
 
-                    // Compute exact tile width so icon & aspect ratio never stretch
-                    final double tileWidth =
-                        (availableWidth - (spacing * (columns - 1))) / columns;
-
-                    // Keep aspect ratio balanced (~0.85–0.92) across all tile widths
-                    final double aspectRatio = widget.childAspectRatio ??
-                        (widget.isCompact ? 0.88 : 0.86);
-
-                    return GridView.builder(
-                      shrinkWrap: widget.shrinkWrap,
-                      physics: widget.physics,
-                      itemCount:
-                          categories.length > 20 ? 20 : categories.length,
-                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: columns,
-                        crossAxisSpacing: spacing,
-                        mainAxisSpacing: spacing,
-                        childAspectRatio: aspectRatio,
+                    return Padding(
+                      padding: EdgeInsets.only(
+                        bottom: rowIndex == rowCount - 1 ? 0 : spacing,
                       ),
-                      itemBuilder: (context, index) {
-                        final category =
-                            categories[index] as Map<String, dynamic>;
-                        return _buildCategoryItem(
-                          context,
-                          category,
-                          tileWidth,
-                        );
-                      },
+                      child: Row(
+                        children: List.generate(columns, (colIndex) {
+                          final int itemIndex = startIndex + colIndex;
+
+                          return Expanded(
+                            child: Padding(
+                              padding: EdgeInsets.only(
+                                right: colIndex == columns - 1 ? 0 : spacing,
+                              ),
+                              child: itemIndex < visibleCategories.length
+                                  ? _buildCategoryItem(
+                                      context,
+                                      visibleCategories[itemIndex]
+                                          as Map<String, dynamic>,
+                                      tileWidth,
+                                    )
+                                  : const SizedBox.shrink(),
+                            ),
+                          );
+                        }),
+                      ),
                     );
-                  },
+                  }),
                 ),
     );
   }
@@ -167,16 +161,17 @@ class _CategoryGridViewState extends State<CategoryGridView> {
     final String title = category['title'] ?? '';
     final String slug = category['slug'] ?? '';
 
-    // Size the icon circle relative to the actual tile width (clamped so it never gets huge)
     final double circleSize = (tileWidth * 0.54).clamp(
-      widget.isCompact ? 44.0 : 52.0,
-      widget.isCompact ? 56.0 : 68.0,
+      widget.isCompact ? 44.0 : 50.0,
+      widget.isCompact ? 56.0 : 66.0,
     );
-    final double iconPadding = (circleSize * 0.18).clamp(8.0, 13.0);
+    final double iconPadding = (circleSize * 0.18).clamp(8.0, 12.0);
     final double fontSize = (tileWidth * 0.105).clamp(
       widget.isCompact ? 10.0 : 11.0,
       13.0,
     );
+    final double tileHeight =
+        circleSize + (widget.isCompact ? 6 : 8) + (fontSize * 1.25 * 2) + 20;
 
     return GestureDetector(
       onTap: () {
@@ -194,6 +189,7 @@ class _CategoryGridViewState extends State<CategoryGridView> {
         );
       },
       child: Container(
+        height: tileHeight,
         padding: EdgeInsets.symmetric(
           horizontal: widget.isCompact ? 4 : 6,
           vertical: widget.isCompact ? 6 : 10,

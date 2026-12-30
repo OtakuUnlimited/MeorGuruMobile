@@ -178,15 +178,13 @@ void _clearFilters() {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: CustomTopNavBar(
-        title: "Gurus",
+        title: "GURUS",
         showMenu: true,
         style: NavBarStyle.BrandedLight,
       ),
       body: _initialLoading
-    ? const Center(
-        child: CircularProgressIndicator(),
-      )
-    : _error != null
+          ? const GuruLoadingSkeleton()
+          : _error != null
         ? Center(
             child: Padding(
               padding: const EdgeInsets.all(24),
@@ -374,38 +372,58 @@ void _clearFilters() {
                   /*
                    * Guru grid
                    */
-                  else
-                    SliverPadding(
-                      padding:
-                          const EdgeInsets.only(
-                        left: 16,
-                        right: 16,
-                        bottom: 32,
+                  
+                    else
+                      SliverLayoutBuilder(
+                        builder: (context, constraints) {
+                          final availableWidth = constraints.crossAxisExtent - 32;
+
+                          final int crossAxisCount =
+                              availableWidth >= 900
+                                  ? 4
+                                  : availableWidth >= 600
+                                      ? 3
+                                      : availableWidth >= 340
+                                          ? 2
+                                          : 1;
+
+                          final double childAspectRatio =
+                              crossAxisCount == 4
+                                  ? 0.78
+                                  : crossAxisCount == 3
+                                      ? 0.75
+                                      : crossAxisCount == 2
+                                          ? 0.70
+                                          : 0.90;
+
+                          return SliverPadding(
+                            padding: const EdgeInsets.only(
+                              left: 16,
+                              right: 16,
+                              bottom: 32,
+                            ),
+                            sliver: SliverGrid(
+                              gridDelegate:
+                                  SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: crossAxisCount,
+                                childAspectRatio: childAspectRatio,
+                                crossAxisSpacing: 12,
+                                mainAxisSpacing: 12,
+                              ),
+                              delegate: SliverChildBuilderDelegate(
+                                (context, index) {
+                                  return _buildGuruGridCard(
+                                    context,
+                                    _gurus[index],
+                                  );
+                                },
+                                childCount: _gurus.length,
+                              ),
+                            ),
+                          );
+                        },
                       ),
-                      sliver: SliverGrid(
-                        gridDelegate:
-                            const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2,
-                          childAspectRatio: 0.70,
-                          crossAxisSpacing: 12,
-                          mainAxisSpacing: 12,
-                        ),
-                        delegate:
-                            SliverChildBuilderDelegate(
-                          (
-                            context,
-                            index,
-                          ) {
-                            return _buildGuruGridCard(
-                              context,
-                              _gurus[index],
-                            );
-                          },
-                          childCount:
-                              _gurus.length,
-                        ),
-                      ),
-                    ),
+
                 ],
               ),
 
@@ -750,6 +768,185 @@ Widget _buildSortDropdown() {
           )
         ],
       ),
+    );
+  }
+}
+
+/// Responsive shimmer placeholder shown while the guru directory is loading.
+class GuruLoadingSkeleton extends StatefulWidget {
+  const GuruLoadingSkeleton({super.key});
+
+  @override
+  State<GuruLoadingSkeleton> createState() => _GuruLoadingSkeletonState();
+}
+
+class _GuruLoadingSkeletonState extends State<GuruLoadingSkeleton>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1200),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Widget _placeholder({
+    double? width,
+    double? height,
+    double radius = 6,
+  }) {
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, child) {
+        final slide = (_controller.value * 2) - 1;
+        return Container(
+          width: width,
+          height: height,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(radius),
+            gradient: LinearGradient(
+              begin: Alignment(-1 + slide, -0.25),
+              end: Alignment(1 + slide, 0.25),
+              colors: [
+                Colors.grey.shade300,
+                Colors.grey.shade100,
+                Colors.grey.shade300,
+              ],
+              stops: const [0.1, 0.5, 0.9],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _guruCardSkeleton() {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.borderGray),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        children: [
+          Expanded(
+            child: _placeholder(
+              width: double.infinity,
+              radius: 0,
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(10),
+            child: Column(
+              children: [
+                _placeholder(height: 13, radius: 5),
+                const SizedBox(height: 7),
+                _placeholder(width: 100, height: 10, radius: 5),
+                const SizedBox(height: 10),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    _placeholder(width: 12, height: 12, radius: 6),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: _placeholder(width: 90, height: 11),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                _placeholder(
+                  width: double.infinity,
+                  height: 30,
+                  radius: 15,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        final availableWidth = width - 32;
+        final columns = availableWidth >= 900
+            ? 4
+            : availableWidth >= 600
+                ? 3
+                : availableWidth >= 340
+                    ? 2
+                    : 1;
+        final aspectRatio = columns == 4
+            ? 0.78
+            : columns == 3
+                ? 0.75
+                : columns == 2
+                    ? 0.70
+                    : 0.90;
+
+        return ListView(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+          children: [
+            // Skeleton placeholders for State/Province and Suburb/City filters.
+            _placeholder(
+              width: double.infinity,
+              height: 54,
+              radius: 8,
+            ),
+            const SizedBox(height: 8),
+            _placeholder(
+              width: double.infinity,
+              height: 54,
+              radius: 8,
+            ),
+            const SizedBox(height: 8),
+            // Sort dropdown placeholder.
+            _placeholder(
+              width: double.infinity,
+              height: 54,
+              radius: 8,
+            ),
+            const SizedBox(height: 12),
+            // Clear Filters button placeholder aligned to the right.
+            Align(
+              alignment: Alignment.centerRight,
+              child: _placeholder(
+                width: 112,
+                height: 28,
+                radius: 14,
+              ),
+            ),
+            const SizedBox(height: 16),
+            GridView.builder(
+              shrinkWrap: true,
+              padding: EdgeInsets.zero,
+              physics: const NeverScrollableScrollPhysics(),
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: columns,
+                childAspectRatio: aspectRatio,
+                crossAxisSpacing: 12,
+                mainAxisSpacing: 12,
+              ),
+              itemCount: columns * 3,
+              itemBuilder: (_, __) => _guruCardSkeleton(),
+            ),
+          ],
+        );
+      },
     );
   }
 }

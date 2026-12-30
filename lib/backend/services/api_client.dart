@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'package:flutter/foundation.dart';
+import 'dart:typed_data';
 
 class ApiClient {
   // Base API URL https://teal-moose-685827.hostingersite.com/public/api     http://10.0.2.2:8000/api  
@@ -64,6 +65,38 @@ Future<dynamic> get(
       "Network connectivity failed: $e",
     );
   }
+}
+
+
+Future<Uint8List> downloadBytes(
+  String endpoint, {
+  bool requireAuth = true,
+}) async {
+  final url = Uri.parse('$baseUrl/$endpoint');
+
+  final headers = await _getHeaders(
+    requireAuth: requireAuth,
+  );
+
+  headers['Accept'] = 'application/pdf';
+
+  final response = await http.get(
+    url,
+    headers: headers,
+  );
+
+  if (response.statusCode < 200 ||
+      response.statusCode >= 300) {
+    throw Exception(
+      'Receipt download failed: HTTP ${response.statusCode}',
+    );
+  }
+
+  if (response.bodyBytes.isEmpty) {
+    throw Exception('Receipt file is empty.');
+  }
+
+  return response.bodyBytes;
 }
 
   // POST Request

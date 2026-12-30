@@ -1,6 +1,7 @@
 import 'api_client.dart';
 import 'auth_service.dart';
 import 'package:flutter/foundation.dart';
+import 'dart:typed_data';
 class ShopService {
   final ApiClient _client = ApiClient();
 
@@ -15,6 +16,17 @@ class ShopService {
       response['data'],
     );
   }
+
+  Future<Uint8List> downloadOrderReceipt(
+  int orderId,
+) async {
+  await _ensureLoggedIn();
+
+  return _client.downloadBytes(
+    getOrderReceiptEndpoint(orderId),
+    requireAuth: true,
+  );
+}
 
   /// Products
   Future<List<Map<String, dynamic>>> getProducts({
@@ -37,9 +49,6 @@ class ShopService {
   ).toString();
 
   final response = await _client.get(url);
-
-  debugPrint('GET PRODUCTS URL: $url');
-  debugPrint('GET PRODUCTS RESPONSE: $response');
 
   dynamic rawProducts;
 
@@ -301,9 +310,6 @@ Future<Map<String, dynamic>> getUserOrders({
     requireAuth: true,
   );
 
-  debugPrint(
-    'USER ORDERS RESPONSE: $response',
-  );
 
   if (response is! Map) {
     throw Exception(
@@ -330,9 +336,6 @@ Future<Map<String, dynamic>> getUserOrder(
     requireAuth: true,
   );
 
-  debugPrint(
-    'USER ORDER DETAILS RESPONSE: $response',
-  );
 
   if (response is! Map) {
     throw Exception(

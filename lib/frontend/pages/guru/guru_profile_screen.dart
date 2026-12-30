@@ -6,6 +6,8 @@ import '../../components/guru/location_details_block.dart';
 import '../../components/nav_bar/top_nav_bar.dart';
 import '../../components/nav_bar/bottom_nav_bar.dart';
 import 'package:share_plus/share_plus.dart';
+import '../../components/utils/skeleton_box.dart';
+
 class GuruProfileScreen extends StatefulWidget {
   final String slug;
 
@@ -135,12 +137,149 @@ class _GuruProfileScreenState extends State<GuruProfileScreen> {
   }
 }
 
+Widget _buildSectionCardSkeleton({double height = 132}) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF9F9FA),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFECEEF0)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SkeletonBox(width: 140, height: 16, borderRadius: 6),
+          const SizedBox(height: 12),
+          const SkeletonBox(height: 13, borderRadius: 6),
+          const SizedBox(height: 8),
+          SkeletonBox(height: height - 64, borderRadius: 10),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildGuruProfileSkeleton() {
+    return SingleChildScrollView(
+      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.symmetric(
+        horizontal: 16,
+        vertical: 20,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Center(
+            child: SkeletonBox(
+              width: 140,
+              height: 140,
+              shape: BoxShape.circle,
+            ),
+          ),
+          const SizedBox(height: 14),
+          const Center(
+            child: SkeletonBox(width: 210, height: 28, borderRadius: 8),
+          ),
+          const SizedBox(height: 8),
+          const Center(
+            child: SkeletonBox(width: 185, height: 14, borderRadius: 6),
+          ),
+          const SizedBox(height: 24),
+          const SkeletonBox(width: 82, height: 12, borderRadius: 6),
+          const SizedBox(height: 10),
+          const SkeletonBox(height: 13, borderRadius: 6),
+          const SizedBox(height: 6),
+          const SkeletonBox(height: 13, borderRadius: 6),
+          const SizedBox(height: 6),
+          const SkeletonBox(width: 240, height: 13, borderRadius: 6),
+          const SizedBox(height: 24),
+          _buildSectionCardSkeleton(height: 136),
+          const SizedBox(height: 20),
+          _buildSectionCardSkeleton(height: 118),
+          const SizedBox(height: 20),
+          _buildSectionCardSkeleton(height: 136),
+          const SizedBox(height: 24),
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: const Color(0xFFB34200),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SkeletonBox(width: 140, height: 22, borderRadius: 6),
+                const SizedBox(height: 16),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: .12),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Row(
+                    children: [
+                      SkeletonBox(width: 36, height: 36, shape: BoxShape.circle),
+                      SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            SkeletonBox(width: 90, height: 10, borderRadius: 4),
+                            SizedBox(height: 6),
+                            SkeletonBox(width: 150, height: 16, borderRadius: 6),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: .12),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Row(
+                    children: [
+                      SkeletonBox(width: 36, height: 36, shape: BoxShape.circle),
+                      SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            SkeletonBox(width: 95, height: 10, borderRadius: 4),
+                            SizedBox(height: 6),
+                            SkeletonBox(width: 185, height: 16, borderRadius: 6),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 24),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_loading) {
-      return const Scaffold(
-        body: Center(
-          child: CircularProgressIndicator(),
+      return Scaffold(
+        backgroundColor: Colors.white,
+        appBar: const CustomTopNavBar(
+          title: "Mero Guru",
+          style: NavBarStyle.BrandedLight,
+          showBack: true,
+          showProfile: true,
+        ),
+        body: _buildGuruProfileSkeleton(),
+        bottomNavigationBar: const CustomBottomNavBar(
+          activeIndex: 4,
         ),
       );
     }

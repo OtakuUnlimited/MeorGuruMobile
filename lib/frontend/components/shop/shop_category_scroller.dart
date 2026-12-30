@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'shop_widgets.dart'; // Imports CategoryPillChip built in your components sheet
+import 'shop_widgets.dart';
 
 class ShopCategoryScroller extends StatelessWidget {
   final List<String> categories;
@@ -15,8 +15,12 @@ class ShopCategoryScroller extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final double screenWidth = MediaQuery.sizeOf(context).width;
+    final bool isCompact = screenWidth < 360;
+    final bool isWide = screenWidth >= 600;
+
     return SizedBox(
-      height: 38,
+      height: isCompact ? 34 : (isWide ? 42 : 38),
       child: ListView.builder(
         scrollDirection: Axis.horizontal,
         itemCount: categories.length,

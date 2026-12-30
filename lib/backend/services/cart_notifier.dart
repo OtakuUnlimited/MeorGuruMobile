@@ -114,9 +114,9 @@ class CartNotifier extends ChangeNotifier {
     final response =
         await _shopService.getCart();
 
-    debugPrint(
-      'SERVER CART RESPONSE: $response',
-    );
+    // debugPrint(
+    //   'SERVER CART RESPONSE: $response',
+    // );
 
     List<dynamic> serverItems = [];
 

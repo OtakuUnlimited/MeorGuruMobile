@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../components/form/astrology_form.dart';
-
+import '../../../constants.dart';
 class AstrologyOrderScreen extends StatelessWidget {
   final Map<String, dynamic> astrologyData;
 
@@ -16,10 +16,10 @@ class AstrologyOrderScreen extends StatelessWidget {
     final String price = astrologyData['price']?.toString() ?? '0';
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F9FA),
+      backgroundColor: AppColors.bg,
 
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.bg,
         elevation: 0,
         leading: IconButton(
           icon: const Icon(

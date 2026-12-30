@@ -2,11 +2,63 @@ import 'package:flutter/material.dart';
 import '../../../constants.dart';
 import '../../../backend/services/content_services.dart';
 import '../../../routes/app_routes.dart';
+import '../utils/skeleton_box.dart';
 
 class PopularVenuesSection extends StatelessWidget {
   const PopularVenuesSection({
     super.key,
   });
+
+  Widget _buildVenueSkeleton() {
+    return SizedBox(
+      height: 320,
+      child: ListView.builder(
+        scrollDirection: Axis.horizontal,
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        itemCount: 3,
+        itemBuilder: (context, index) {
+          return Container(
+            width: 240,
+            margin: const EdgeInsets.only(right: 14),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(18),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: .08),
+                  blurRadius: 8,
+                ),
+              ],
+            ),
+            child: const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SkeletonBox(
+                  height: 150,
+                  width: double.infinity,
+                  borderRadius: 18,
+                ),
+                Padding(
+                  padding: EdgeInsets.all(14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SkeletonBox(height: 18, borderRadius: 6),
+                      SizedBox(height: 8),
+                      SkeletonBox(width: 110, height: 13, borderRadius: 5),
+                      SizedBox(height: 20),
+                      SkeletonBox(height: 42, borderRadius: 25),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -19,10 +71,7 @@ class PopularVenuesSection extends StatelessWidget {
 
         if (snapshot.connectionState ==
             ConnectionState.waiting) {
-          return const Center(
-            child:
-                CircularProgressIndicator(),
-          );
+          return _buildVenueSkeleton();
         }
 
         if (!snapshot.hasData ||

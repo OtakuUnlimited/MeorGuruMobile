@@ -10,9 +10,7 @@ class AskMeroGuruService {
       'ask-mero-guru',
     );
 
-    debugPrint(
-      'ASK MERO GURU RESPONSE: $response',
-    );
+
 
     if (response is! Map) {
       throw Exception(
@@ -35,9 +33,7 @@ class AskMeroGuruService {
 
     final response = await _client.get(endpoint);
 
-    debugPrint(
-      'QNA TOPIC INPUTS RESPONSE: $response',
-    );
+    
 
     dynamic rawInputs = response;
 
@@ -73,9 +69,7 @@ class AskMeroGuruService {
 
     final response = await _client.get(endpoint);
 
-    debugPrint(
-      'QNA FINAL RESPONSE: $response',
-    );
+   
 
     if (response is! Map) {
       throw Exception(

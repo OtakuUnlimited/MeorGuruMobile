@@ -5,6 +5,7 @@ import '../../components/nav_bar/top_nav_bar.dart';
 import '../../components/shop/cart_item_title.dart';
 import '../../../backend/services/cart_notifier.dart';
 import '../../../routes/app_routes.dart';
+import '../../components/utils/skeleton_box.dart';
 
 class CartScreen extends StatefulWidget {
   const CartScreen({super.key});
@@ -439,6 +440,87 @@ class _CartScreenState extends State<CartScreen> {
     );
   }
 
+
+  Widget _buildCartSkeleton({int contentLength = 4}) {
+    final int itemCount = contentLength < 1 ? 1 : contentLength;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Padding(
+          padding: EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              SkeletonBox(width: 140, height: 26, borderRadius: 8),
+              SkeletonBox(width: 30, height: 30, borderRadius: 8),
+            ],
+          ),
+        ),
+        Expanded(
+          child: ListView.builder(
+            physics: const NeverScrollableScrollPhysics(),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            itemCount: itemCount,
+            itemBuilder: (_, __) => Container(
+              margin: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: Colors.grey.shade200),
+              ),
+              child: const Row(
+                children: [
+                  SkeletonBox(width: 22, height: 22, borderRadius: 6),
+                  SizedBox(width: 12),
+                  SkeletonBox(width: 72, height: 72, borderRadius: 12),
+                  SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SkeletonBox(height: 16, borderRadius: 6),
+                        SizedBox(height: 8),
+                        SkeletonBox(width: 110, height: 14, borderRadius: 6),
+                        SizedBox(height: 10),
+                        SkeletonBox(width: 96, height: 28, borderRadius: 14),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            border: Border(top: BorderSide(color: Colors.grey.shade300)),
+          ),
+          child: const SafeArea(
+            top: false,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    SkeletonBox(width: 72, height: 22, borderRadius: 6),
+                    SkeletonBox(width: 140, height: 22, borderRadius: 6),
+                  ],
+                ),
+                SizedBox(height: 16),
+                SkeletonBox(height: 54, borderRadius: 30),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   // ============================================================
   // BUILD
   // ============================================================
@@ -453,8 +535,9 @@ class _CartScreenState extends State<CartScreen> {
       ),
 
       body: _loading
-          ? const Center(
-              child: CircularProgressIndicator(),
+          ? _buildCartSkeleton(
+              contentLength:
+                  cartNotifier.items.isNotEmpty ? cartNotifier.items.length : 10,
             )
           : AnimatedBuilder(
               animation: cartNotifier,

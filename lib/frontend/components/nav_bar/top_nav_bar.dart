@@ -6,7 +6,7 @@ import '../../../backend/services/cart_notifier.dart';
 import '../../../routes/app_routes.dart';
 import '../../pages/auth_user/login_screen.dart';
 import '../../pages/auth_user/profile_screen.dart';
-import '../hamburger_overlay.dart';
+import 'hamburger_overlay.dart';
 
 enum NavBarStyle {
   BrandedLight,
@@ -228,7 +228,7 @@ class CustomTopNavBar extends StatelessWidget
         break;
 
       case NavBarStyle.BrandedLight:
-        appBarBgColor = Colors.white;
+        appBarBgColor = AppColors.bg;
         iconAndTextColor =
             AppColors.textDark;
         elevationValue = 0.0;
@@ -269,22 +269,21 @@ class CustomTopNavBar extends StatelessWidget
               icon: const Icon(
                 Icons.arrow_back,
               ),
-              onPressed: () =>
-                  Navigator.pop(
-                context,
-              ),
+              onPressed: () {
+                if (Navigator.canPop(context)) {
+                  Navigator.pop(context);
+                } else {
+                  Navigator.pushReplacementNamed(context, '/');
+                }
+              },
             )
           : (showMenu
               ? IconButton(
                   icon: Icon(
                     Icons.menu,
-                    color:
-                        iconAndTextColor,
+                    color: iconAndTextColor,
                   ),
-                  onPressed: () =>
-                      _openHamburgerMenu(
-                    context,
-                  ),
+                  onPressed: () => _openHamburgerMenu(context),
                 )
               : null),
 

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../components/form/event_package_form.dart';
 import '../../components/nav_bar/top_nav_bar.dart';
+import '../../../constants.dart';
 
 class EventPackagesOrderScreen
     extends StatelessWidget {
@@ -31,7 +32,7 @@ class EventPackagesOrderScreen
 
     return Scaffold(
       backgroundColor:
-          const Color(0xFFF8F9FA),
+          AppColors.bg,
 
       appBar: const CustomTopNavBar(
         title: 'Mero Guru',

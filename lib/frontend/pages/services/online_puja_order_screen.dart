@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../components/form/online_puja_form.dart';
+import '../../components/nav_bar/top_nav_bar.dart';
+import '../../../constants.dart';
 
 class OnlinePujaOrderScreen extends StatelessWidget {
   final Map<String, dynamic> pujaData;
@@ -16,10 +18,10 @@ class OnlinePujaOrderScreen extends StatelessWidget {
     final String price = pujaData['price']?.toString() ?? '0';
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F9FA),
+      backgroundColor: AppColors.bg,
 
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.bg,
         elevation: 0,
         leading: IconButton(
           icon: const Icon(

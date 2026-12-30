@@ -9,7 +9,7 @@ import '../../routes/app_routes.dart';
 
 import '../components/home/hero_banner.dart';
 import '../components/home/section_header.dart';
-import '../components/category_grid_view.dart';
+import '../components/home/category_grid_view.dart';
 import '../components/home/online_puja_section.dart';
 import '../components/home/verified_guru_section.dart';
 import '../components/home/blog_section.dart';

@@ -6,6 +6,9 @@ import '../../components/nav_bar/top_nav_bar.dart';
 import '../../components/nav_bar/bottom_nav_bar.dart';
 import '../../../backend/services/content_services.dart';
 
+import '../../components/utils/skeleton_box.dart';
+import '../../../backend/services/content_services.dart';
+
 class PatroScreen extends StatefulWidget {
   const PatroScreen({super.key});
 
@@ -72,6 +75,55 @@ class _PatroScreenState extends State<PatroScreen> {
     return pdfUrl;
   }
 
+  Widget _buildPatroSkeleton({int contentLength = 3}) {
+    return ListView(
+      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.all(16),
+      children: [
+        const SkeletonBox(width: 220, height: 28, borderRadius: 8),
+        const SizedBox(height: 8),
+        const SkeletonBox(width: 190, height: 14, borderRadius: 6),
+        const SizedBox(height: 20),
+        ...List.generate(
+          contentLength,
+          (_) => Container(
+            margin: const EdgeInsets.only(bottom: 16),
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(14),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.05),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: const Row(
+              children: [
+                SkeletonBox(width: 58, height: 58, borderRadius: 12),
+                SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SkeletonBox(width: 140, height: 16, borderRadius: 6),
+                      SizedBox(height: 8),
+                      SkeletonBox(width: 110, height: 12, borderRadius: 6),
+                    ],
+                  ),
+                ),
+                SizedBox(width: 10),
+                SkeletonBox(width: 68, height: 34, borderRadius: 20),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -85,8 +137,8 @@ class _PatroScreenState extends State<PatroScreen> {
       ),
 
       body: _loading
-          ? const Center(
-              child: CircularProgressIndicator(),
+          ? _buildPatroSkeleton(
+              contentLength: _patros.isNotEmpty ? _patros.length : 2,
             )
           : _error != null
               ? _buildError()

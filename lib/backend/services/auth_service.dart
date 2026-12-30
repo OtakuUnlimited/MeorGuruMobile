@@ -23,7 +23,11 @@ class AuthService {
       },
     );
 
-    print("LOGIN RESPONSE => $data");
+    debugPrint('========== LOGIN API RESPONSE ==========');
+    debugPrint('Response type: ${data.runtimeType}');
+    debugPrint('Full response:');
+    debugPrint(data.toString());
+    debugPrint('========================================');
 
     if (data['success'] == true &&
         data['data'] != null &&
