@@ -9,7 +9,7 @@ class PaymentService {
 
   static Future<bool> makePayment({
     required int amount,
-    String currency = 'aud',
+    String currency = '\$',
   }) async {
     try {
       // 1. Ask Laravel to create the PaymentIntent

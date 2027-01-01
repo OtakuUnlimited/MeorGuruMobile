@@ -835,7 +835,6 @@ class _SupportHelpScreenState extends State<SupportHelpScreen> {
               labelText: 'Custom amount',
               hintText: 'Enter amount',
               prefixText: '\$ ',
-              suffixText: 'AUD',
               filled: true,
               fillColor: Colors.white,
               contentPadding: const EdgeInsets.symmetric(
@@ -861,9 +860,9 @@ class _SupportHelpScreenState extends State<SupportHelpScreen> {
           const SizedBox(height: 8),
           Text(
             _selectedDonationIndex >= 0
-                ? 'Selected: \$${_donationAmounts[_selectedDonationIndex].toStringAsFixed(2)} AUD'
+                ? 'Selected: \$${_donationAmounts[_selectedDonationIndex].toStringAsFixed(2)} '
                 : _donationController.text.trim().isNotEmpty
-                    ? 'Custom amount: \$${_donationController.text.trim()} AUD'
+                    ? 'Custom amount: \$${_donationController.text.trim()} '
                     : 'Enter a custom donation amount',
             style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
           ),

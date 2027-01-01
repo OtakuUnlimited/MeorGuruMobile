@@ -683,14 +683,14 @@ class _CartScreenState extends State<CartScreen> {
 
                               final displayedPrice = hasDiscount
                                   ? '\$${originalPrice.toStringAsFixed(2)} → '
-                                      '\$${discountedPrice.toStringAsFixed(2)} AUD'
-                                  : '\$${originalPrice.toStringAsFixed(2)} AUD';
+                                      '\$${discountedPrice.toStringAsFixed(2)} '
+                                  : '\$${originalPrice.toStringAsFixed(2)} ';
 
                                 
                                 return CartItemTile(
                                   name: name,
-                                  originalPriceString:'\$${originalPrice.toStringAsFixed(2)} AUD',
-                                  discountedPriceString: hasDiscount? '\$${discountedPrice.toStringAsFixed(2)} AUD': null,
+                                  originalPriceString:'\$${originalPrice.toStringAsFixed(2)} ',
+                                  discountedPriceString: hasDiscount? '\$${discountedPrice.toStringAsFixed(2)} ': null,
                                   imageUrl: image,
                                   quantity: quantity,
                                   isSelected:
@@ -828,7 +828,7 @@ class _CartScreenState extends State<CartScreen> {
                                       ),
 
                                       Text(
-                                        '${subtotal.toStringAsFixed(2)} AUD',
+                                        '\$${subtotal.toStringAsFixed(2)} ',
                                         style:
                                             const TextStyle(
                                           fontSize:

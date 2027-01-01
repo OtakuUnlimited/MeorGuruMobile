@@ -5,7 +5,8 @@ class CheckoutSummaryCard extends StatelessWidget {
   final String subtotal;
   final String discount;
   final String deliveryFee;
-  final String tax;
+  final String gst;
+  final String SubtotalExGst;
   final String total;
 
   const CheckoutSummaryCard({
@@ -13,7 +14,8 @@ class CheckoutSummaryCard extends StatelessWidget {
     required this.subtotal,
     required this.discount,
     required this.deliveryFee,
-    required this.tax,
+    required this.gst,
+    required this.SubtotalExGst,
     required this.total,
   });
 
@@ -24,9 +26,39 @@ class CheckoutSummaryCard extends StatelessWidget {
         _buildSummaryRow('Subtotal', subtotal),
         _buildSummaryRow('Discount',discount,),
         _buildSummaryRow('Delivery Fee', deliveryFee),
-        _buildSummaryRow('Tax', tax),
+        
         const Divider(height: 24, thickness: 1),
         _buildSummaryRow('Total', total, isGrandTotal: true),
+      const Divider(height: 24, thickness: 1),
+        // Tax Breakdown
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: AppColors.bg,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: AppColors.borderGray,
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Tax Breakdown',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.textDark,
+                ),
+              ),
+
+              const SizedBox(height: 10),
+        _buildSummaryRow('GST', gst),
+        _buildSummaryRow('Subtotal Excluding GST', SubtotalExGst),
+            ],
+          ),
+        ),  
       ],
     );
   }

@@ -44,6 +44,8 @@
 
   import '../frontend/pages/auth_user/booking_screen.dart';
 
+  import '../frontend/pages/shop/payment_success_screen.dart';
+
 
 
   import '../frontend/pages/auth_user/forgot_password_screen.dart';
@@ -79,6 +81,8 @@
     static const itemDetail = '/item-detail';
     static const cart = '/cart';
     static const checkout = '/checkout';
+    static const paymentSuccess = '/payment-success';
+
     static const pujaMaterials = '/puja-materials';
     static const pujaMaterialDetail = '/puja-material-detail';
     static const serviceDetails = '/service-details';
@@ -90,6 +94,16 @@
     static const String onlinePujaOrder = '/online-puja-order';
     static Route<dynamic>? onGenerateRoute(RouteSettings settings) {
     switch (settings.name) {
+
+      case AppRoutes.paymentSuccess:
+        final args = settings.arguments as Map<String, dynamic>;
+
+        return MaterialPageRoute(
+          builder: (_) => PaymentSuccessScreen(
+            orderId: args['orderId'] as int,
+            order: args['order'] as Map<String, dynamic>?,
+          ),
+        );
       case blogDetails:
         final slug = settings.arguments as String;
 

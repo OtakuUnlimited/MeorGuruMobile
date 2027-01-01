@@ -49,6 +49,7 @@ final _deliveryAddressController =
 
 final _voucherController =
     TextEditingController();
+    
 
 static const String _deliveryCountry =
     'Australia';
@@ -69,7 +70,8 @@ String? _deliveryState;
   double _subtotal = 0;
   double _discount = 0;
   double _deliveryFee = 0;
-  double _tax = 0;
+  double _gst = 0;
+  double _subtotalExGst = 0;
   double _total = 0;
 
   @override
@@ -126,8 +128,12 @@ String? _deliveryState;
           response['delivery_charge'],
         );
 
-        _tax = _toDouble(
-          response['tax_amount'],
+        _gst = _toDouble(
+          response['gstAmount'],
+        );
+
+        _subtotalExGst = _toDouble(
+          response['subtotalExcludingGST'],
         );
 
         _total = _toDouble(
@@ -165,7 +171,7 @@ String? _deliveryState;
   }
 
   String _money(dynamic value) {
-    return '${_toDouble(value).toStringAsFixed(2)} AUD';
+    return '\$${_toDouble(value).toStringAsFixed(2)} ';
   }
 
   Future<void> _removeItem(
@@ -293,6 +299,8 @@ void _showSuccess(String message) {
   }
 
   Future<void> _proceedToPay() async {
+
+    
   if (_processingPayment) return;
 
   FocusScope.of(context).unfocus();
@@ -350,6 +358,8 @@ void _showSuccess(String message) {
       );
     }
 
+    
+
     final clientSecret =
         response['client_secret']?.toString();
 
@@ -357,7 +367,18 @@ void _showSuccess(String message) {
         response['publishable_key']?.toString();
 
     final orderNumber =
-        response['order_number']?.toString();
+    response['order_number']?.toString();
+
+// Extract database order ID
+    final orderId = int.tryParse(
+      response['order_number']?.toString() ?? '',
+    );
+
+    if (orderId == null) {
+      throw Exception(
+        'Order number was not returned by the server.',
+      );
+    }
 
     if (clientSecret == null ||
         clientSecret.isEmpty) {
@@ -409,8 +430,12 @@ void _showSuccess(String message) {
 
     Navigator.pushNamedAndRemoveUntil(
       context,
-      AppRoutes.shop,
+      AppRoutes.paymentSuccess,
       (route) => route.isFirst,
+      arguments: {
+        'orderId': orderId,
+        'order': null,
+      },
     );
   } on StripeException catch (error) {
     if (!mounted) return;
@@ -1096,7 +1121,8 @@ void dispose() {
                               '-${_money(_discount)}',
                           deliveryFee:
                               _money(_deliveryFee),
-                          tax: _money(_tax),
+                          gst: _money(_gst),
+                          SubtotalExGst: _money(_subtotalExGst),
                           total: _money(_total),
                         ),
 

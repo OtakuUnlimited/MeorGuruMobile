@@ -326,10 +326,10 @@ class _ItemDetailScreenState
             product['english_name']?.toString(),
 
         priceString:
-            '\$${originalPrice.toStringAsFixed(2)} AUD',
+            '\$${originalPrice.toStringAsFixed(2)} ',
 
         discountedPriceString: hasDiscount
-            ? '\$${discountedPrice.toStringAsFixed(2)} AUD'
+            ? '\$${discountedPrice.toStringAsFixed(2)} '
             : null,
 
         discountPercentage: hasDiscount
@@ -585,7 +585,7 @@ class _ItemDetailScreenState
                                                         CrossAxisAlignment.start,
                                                     children: [
                                                       Text(
-                                                        '\$${originalPrice.toStringAsFixed(2)} AUD',
+                                                        '\$${originalPrice.toStringAsFixed(2)} ',
                                                         style:
                                                             const TextStyle(
                                                           fontSize: 16,
@@ -597,7 +597,7 @@ class _ItemDetailScreenState
                                                       ),
                                                       const SizedBox(height: 3),
                                                       Text(
-                                                        '\$${discountedPrice.toStringAsFixed(2)} AUD',
+                                                        '\$${discountedPrice.toStringAsFixed(2)} ',
                                                         style:
                                                             const TextStyle(
                                                           fontSize: 24,
@@ -610,7 +610,7 @@ class _ItemDetailScreenState
                                                     ],
                                                   )
                                                 : Text(
-                                                    '\$${originalPrice.toStringAsFixed(2)} AUD',
+                                                    '\$${originalPrice.toStringAsFixed(2)}',
                                                     style:
                                                         const TextStyle(
                                                       fontSize: 24,
