@@ -57,6 +57,32 @@ class _LoginScreenState extends State<LoginScreen> {
 
       if (!mounted) return;
 
+      debugPrint('LOGIN RESULT => $result');
+
+       if (result['success'] == false) {
+  final user = result['data'] ?? result;
+
+  final int verificationStep =
+      int.tryParse(user['verification_step']?.toString() ?? '0') ?? 0;
+
+  if (verificationStep == 1) {
+    Navigator.pushReplacementNamed(
+      context,
+      AppRoutes.basicDetails,
+      arguments: user['id'],
+    );
+    return;
+  }
+
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(
+      content: Text(
+        result['message'] ?? 'Login failed',
+      ),
+    ),
+  );
+}
+
       if (result['success'] == true) {
         final user = result['data'];
 

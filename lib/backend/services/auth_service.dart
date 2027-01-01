@@ -12,10 +12,16 @@ class AuthService {
 
   /// LOGIN
   Future<dynamic> login(
-    String email,
-    String password,
-  ) async {
-    final data = await _client.post(
+  String email,
+  String password,
+) async {
+  dynamic data;
+
+  try {
+    debugPrint('========== LOGIN REQUEST ==========');
+    debugPrint('Email: $email');
+
+    data = await _client.post(
       'userlogin',
       {
         'email': email,
@@ -24,37 +30,52 @@ class AuthService {
     );
 
     debugPrint('========== LOGIN API RESPONSE ==========');
-    debugPrint('Response type: ${data.runtimeType}');
-    debugPrint('Full response:');
-    debugPrint(data.toString());
+    debugPrint('Response type: $data');
+    debugPrint('Response data: $data');
     debugPrint('========================================');
+  } catch (e, stackTrace) {
+    debugPrint('========== LOGIN API ERROR ==========');
+    debugPrint('Error: $e');
+    debugPrint('Stack trace: $stackTrace');
 
-    if (data['success'] == true &&
-        data['data'] != null &&
-        data['data']['token'] != null) {
-      final token = data['data']['token'];
+    // If the client is Dio, extract Laravel's error response.
+    try {
+      final response = (e as dynamic).response;
 
-      print("TOKEN RECEIVED:");
-      print(token);
+      if (response != null) {
+        debugPrint('HTTP Status: ${response.statusCode}');
+        debugPrint('Laravel Response: ${response.data}');
 
-      ApiClient.setToken(token);
-
-      final prefs =
-          await SharedPreferences.getInstance();
-
-      await prefs.setString(
-        tokenKey,
-        token,
-      );
-
-      print("TOKEN SAVED");
-      print(
-        prefs.getString(tokenKey),
-      );
+        data = response.data;
+      }
+    } catch (_) {
+      // Error does not contain an HTTP response.
     }
 
-    return data;
+    if (data == null) {
+      rethrow;
+    }
+
+    debugPrint('====================================');
   }
+
+  // Save token only after successful login.
+  if (data['success'] == true &&
+      data['data'] != null &&
+      data['data']['token'] != null) {
+    final token = data['data']['token'];
+
+    ApiClient.setToken(token);
+
+    final prefs = await SharedPreferences.getInstance();
+
+    await prefs.setString(tokenKey, token);
+
+    debugPrint('LOGIN TOKEN SAVED');
+  }
+
+  return data;
+}
 
   /// REGISTER
   Future<dynamic> register({
@@ -200,7 +221,7 @@ Future<dynamic> resendOtp(int userId) async {
 /// DELETE CURRENT ROLE / ACCOUNT
 Future<dynamic> deleteCurrentRole() async {
   return await _client.post(
-    'delete-current-role',
+    'user/profile/delete-role',
     {},
     requireAuth: true,
   );

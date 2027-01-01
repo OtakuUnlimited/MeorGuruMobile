@@ -975,7 +975,7 @@ class _ItemDetailScreenState
                                   elevation: 0,
                                 ),
                                 onPressed:
-                                    _addingToCart
+                                    _addingToCart || !_inStock(_product!)
                                         ? null
                                         : _addToCart,
                                 icon:

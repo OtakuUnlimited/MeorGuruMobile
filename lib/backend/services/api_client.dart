@@ -217,34 +217,35 @@ Future<Uint8List> downloadBytes(
 }
 
   // Handle Response
+  
+  // Handle Response
   dynamic _processResponse(http.Response response) {
-    // print("Status Code: ${response.statusCode}");
-    // print("Response Body: ${response.body}");
+    debugPrint('========== API RESPONSE ==========');
+    debugPrint('HTTP Status: ${response.statusCode}');
+    debugPrint('Raw Body: ${response.body}');
+    debugPrint('=================================');
 
-  if (response.body.isEmpty) {
-    throw Exception("Empty response");
-  }
+    if (response.body.isEmpty) {
+      throw Exception("Empty response");
+    }
 
-  dynamic decoded;
+    dynamic decoded;
 
-  try {
-    decoded = jsonDecode(response.body);
-  } catch (_) {
-    throw Exception("Server returned HTML instead of JSON:\n${response.body}");
-  }
+    try {
+      decoded = jsonDecode(response.body);
+    } catch (_) {
+      throw Exception(
+        "Server returned HTML instead of JSON:\n${response.body}",
+      );
+    }
 
-    if (response.statusCode >= 200 &&
-        response.statusCode < 300) {
+    // Return the decoded JSON for success AND error responses.
+    // This allows login to handle verification_step and user ID.
+    if (decoded is Map<String, dynamic>) {
       return decoded;
     }
 
-    throw HttpException(
-      decoded is Map
-          ? decoded['message'].toString()
-          : response.body,
-    );
+    throw Exception("Invalid API response format");
   }
 
-  
 }
-

@@ -57,7 +57,7 @@ class _BookingsScreenState
       ? Map<String, dynamic>.from(service)
       : <String, dynamic>{};
 
-  final dynamic rawImage = serviceMap['image'];
+  final dynamic rawImage = serviceMap['image_url'];
 
   String imageUrl = '';
 
@@ -78,7 +78,7 @@ class _BookingsScreenState
     'nepali_title': serviceMap['nepali_title']?.toString() ?? '',
     'slug': serviceMap['slug']?.toString() ?? '',
 
-    'image': imageUrl,
+    'image_url': imageUrl,
 
     // Fields expected by BookingCard
     'category': type.isNotEmpty
@@ -101,6 +101,9 @@ class _BookingsScreenState
         booking['event_date'] ??
         booking['updated_at'] ??
         booking['created_at'],
+
+        'receipt_file': booking['receipt_file'] ?? '',
+    'receipt_file_url': booking['receipt_file_url'] ?? '',
   };
 }
 
@@ -211,7 +214,13 @@ Widget _buildOrderCard(Map<String, dynamic> order) {
   final amount = order['total_amount'] ?? 0;
 
   final receipt =
-      order['receipt_file']?.toString() ?? '';
+    order['receipt_file']?.toString() ?? '';
+
+final receiptUrl =
+    order['receipt_file_url']?.toString() ?? '';
+
+final bool hasReceipt =
+    receipt.isNotEmpty || receiptUrl.isNotEmpty;
 
   return Card(
     margin: const EdgeInsets.only(bottom: 16),
@@ -398,37 +407,81 @@ Widget _buildOrderCard(Map<String, dynamic> order) {
 
           const SizedBox(height: 16),
 
-SizedBox(
-  width: double.infinity,
-  height: 46,
-  child: ElevatedButton.icon(
-    onPressed: receipt.isNotEmpty
-        ? () => _downloadOrderReceipt(order)
-        : null,
-    icon: const Icon(
-      Icons.download,
-      color: Colors.white,
-    ),
-    label: Text(
-      receipt.isNotEmpty
-          ? 'DOWNLOAD RECEIPT PDF'
-          : 'RECEIPT NOT AVAILABLE',
-      style: const TextStyle(
-        color: Colors.white,
-        fontWeight: FontWeight.bold,
-        fontSize: 12,
-      ),
-    ),
-    style: ElevatedButton.styleFrom(
-      backgroundColor: const Color(0xFFD35400),
-      disabledBackgroundColor: Colors.grey.shade400,
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
-      ),
-    ),
-  ),
-),
+
+          Row(
+            children: [
+              // VIEW BUTTON
+              Expanded(
+                child: SizedBox(
+                  height: 46,
+                  child: ElevatedButton.icon(
+                    onPressed: order.isNotEmpty
+                        ? () {
+                            // TODO: Implement order details screen.
+                          }
+                        : null,
+                    icon: const Icon(
+                      Icons.visibility_outlined,
+                      size: 18,
+                      color: Colors.white,
+                    ),
+                    label: const Text(
+                      'VIEW',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13,
+                      ),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFFD35400),
+                      disabledBackgroundColor: Colors.grey.shade300,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+
+              const SizedBox(width: 12),
+
+              // RECEIPT BUTTON
+              Expanded(
+                child: SizedBox(
+                  height: 46,
+                  child: ElevatedButton.icon(
+                    onPressed: receipt.isNotEmpty
+                        ? () => _downloadOrderReceipt(order)
+                        : null,
+                    icon: const Icon(
+                      Icons.download_outlined,
+                      size: 18,
+                      color: Colors.white,
+                    ),
+                    label: const Text(
+                      'RECEIPT',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13,
+                      ),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFFD35400),
+                      disabledBackgroundColor: Colors.grey.shade300,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+
 
           Text(
             'Items: ${order['cart_items_count'] ?? cartItems.length}',
