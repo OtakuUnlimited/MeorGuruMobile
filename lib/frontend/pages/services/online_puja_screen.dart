@@ -186,7 +186,7 @@ class _OnlinePujaScreenState extends State<OnlinePujaScreen> {
                             onBookNow: () {
                               Navigator.pushNamed(
                                 context,
-                                AppRoutes.astrologyDetail,
+                                AppRoutes.onlinePujaDetail,
                                 arguments: service['slug'],
                               );
                             },
